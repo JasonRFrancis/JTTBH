@@ -49,6 +49,8 @@ PERM_QUOTE       = 16384
 PERM_RECIPE      = 32768
 PERM_SCRIPTURE   = 65536
 PERM_MEAL        = 131072
+PERM_RECOMMENDATION = 262144
+PERM_TRIP        = 524288
 
 
 # ---------------------------------------------------------------------------

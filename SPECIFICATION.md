@@ -420,6 +420,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
     7. API (for the iOS barcode app; key owner must match `<username>` — enforced by `api_key_required` for all non-admin keys — and every API GET checks the key's read bit via `_require_read`, writes via `_require_write`; meal endpoints need bit 131072): `GET /api/v1/<u>/food/<barcode>`, `GET /api/v1/<u>/meals?date=`, `POST /api/v1/<u>/meals` `{name, eaten_at}`, `POST /api/v1/<u>/meals/<meal_id>/items` `{code|foodID, grams}` or `{recipeID, servings}`
     8. Database tables: `food` (direct INSERT/UPDATE cache; `code` UNIQUE; `source` off|custom; custom rows visible only to `userID`), `meal` (insert-only, sentinel `name`), `meal_item` (insert-only, sentinel `label`)
     9. Migration: `migrations/20261001_meal.sql`
+  14. Recommendations
+    1. Designated under the `recommendation` area; editing requires `PERM_RECOMMENDATION` (262144) — not in the default grant. Viewing is public (no login)
+    2. One markdown document per user. `GET /edit` is a textarea; `POST /update/post` saves
+    3. Public: `GET /<username>/recommendation/` (whole document) and `GET /<username>/recommendation/section/<slug>` (that heading plus everything below it, up to the next heading at the same or a higher level). Each heading has an `id` and a `#` share link to its section URL
+    4. Stable links: on save, old and new ATX heading texts are diffed (`difflib.SequenceMatcher`). Unchanged headings keep their slug and inserted headings get a fresh unique slug. Renamed headings (a diff "replace") stage a draft row and redirect to `GET /confirm/<draft_id>`, where each one gets a keep-old-link / new-link radio. `POST /confirm/post/<draft_id>` saves. A dropped slug 404s
+    5. Database table: `recommendation` (insert-only; latest `draft = 0` row per user is current; `anchors` JSON = one slug per heading in document order; draft rows have `anchors` NULL)
+    6. Migration: `migrations/20261112_recommendation.sql`
+  15. Trips
+    1. Designated under the `trip` area; setup requires `PERM_TRIP` (524288), which isn't in the default grant. Participant pages need no login: a secret per-person token in the URL is the credential
+    2. Owner: `GET /<username>/trip/` (list + create form: title, description, start/end dates, location, participants one per line), `GET /edit/<tripID>` (participant links to copy, add/remove people, edit details, delete any event) · `POST /create/post`, `/update/post/<tripID>`, `/participant/create/post/<tripID>`, `/participant/delete/post/<tripID>/<participantID>` (kills that link), `/event/delete/post/<tripID>/<eventID>`
+    3. Participant: `GET /<username>/trip/go/<token>` shows a greeting by name, title, description (markdown), and Sunday-first week rows covering the trip (days outside the range are dimmed on desktop and hidden on mobile). Each day cell has a weather summary in a `<details>` that expands to hourly, compact links to that day's events, and **+ Add**. Events are added only through **+ Add** (`?add=<date>` shows the add form; otherwise it's hidden). Below the calendar is the event list, filtered by `?day=<date>` (click a day heading) or `?event=<eventID>` (click an event); "Show all events" clears it. Each listed event starts with your own going yes/no, preference text and 0–10 strength slider, followed by everyone else's responses (strongest first). POSTs carry the filter in hidden fields and redirect back to it. The event's creator can edit or delete it · `POST /go/<token>/event/create/post`, `/event/update/post/<eventID>`, `/event/delete/post/<eventID>`, `/response/update/post/<eventID>`
+    4. Location: the owner types a place name and the Open-Meteo geocoder (no key) resolves it. Text after the first comma picks among matches by region/country. Stored as `location_name`, `latitude`, `longitude`, and IANA `timezone`. Google Maps links use `?api=1&query=lat,lng`. Event times are naive local times in the trip timezone; an event must start within the trip dates, and multi-day events show on their start day
+    5. Weather: Open-Meteo forecast (°F), daily + hourly, for whichever trip days fall in its served window (~90 days back to ~16 days ahead), cached 30 min per process. On failure the page renders without weather
+    6. Database tables: `trip` (insert-only, sentinel `title`), `trip_participant` (direct INSERT/DELETE; `token` UNIQUE), `trip_event` (insert-only, sentinel `title`; `participantID` = creator), `trip_response` (insert-only; latest per event+participant)
+    7. Migration: `migrations/20261121_trip.sql`
 5. Partially built / stubbed features
   1. Triage
     1. Designated under `triage` (`PERM_TRIAGE` 128, needs read+write); uses Google APIs (`app/services/google_services.py`, the `google_services` singleton) to pull the user's Gmail inbox (last 3 days) and next-week calendar events
@@ -778,6 +793,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
       | 14  | 16384 | Quote         | Quote tracker                       |
       | 15  | 32768 | Recipe        | Recipe tracker                      |
       | 17  | 131072| Meal          | Meal / macro tracker                |
+      | 18  | 262144| Recommendation| Public recommendations document     |
+      | 19  | 524288| Trip          | Trip planner, shared preferences    |
       ```
     3. Standard Permission Sets
       1. Admin: 4294967295 (All permissions)

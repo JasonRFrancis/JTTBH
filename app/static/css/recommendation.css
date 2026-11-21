@@ -1,0 +1,5 @@
+.recommendation-editor { width: 100%; box-sizing: border-box; font-family: monospace; }
+.recommendation fieldset label { display: block; }
+.recommendation-body .share-link { margin-left: .4em; font-size: .7em; text-decoration: none; opacity: .4; }
+.recommendation-body .share-link:hover,
+.recommendation-body .share-link:focus { opacity: 1; }

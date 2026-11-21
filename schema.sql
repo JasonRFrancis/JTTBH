@@ -886,6 +886,112 @@ CREATE TABLE `journal_template` (
 
 
 --
+-- Table structure for table `recommendation`
+--
+
+DROP TABLE IF EXISTS `recommendation`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `recommendation` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `userID` varchar(36) NOT NULL,
+  `body` mediumtext NOT NULL,
+  `anchors` json DEFAULT NULL,
+  `draft` tinyint(1) NOT NULL DEFAULT '0',
+  `created` datetime DEFAULT CURRENT_TIMESTAMP,
+  `created_by` varchar(36) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_recommendation_user` (`userID`,`draft`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+
+--
+-- Table structure for table `trip`
+--
+
+DROP TABLE IF EXISTS `trip`;
+CREATE TABLE `trip` (
+  `id`            INT NOT NULL AUTO_INCREMENT,
+  `tripID`        VARCHAR(36) NOT NULL,
+  `userID`        VARCHAR(36) NOT NULL COMMENT 'Owner (admin of this trip)',
+  `title`         VARCHAR(255) NULL COMMENT 'NULL sentinel = deleted; latest row per tripID is current',
+  `description`   TEXT NULL,
+  `start`         DATE NOT NULL,
+  `end`           DATE NOT NULL,
+  `location_name` VARCHAR(255) NOT NULL COMMENT 'Resolved place name, e.g. "Asheville, North Carolina, United States"',
+  `latitude`      DECIMAL(9,6) NOT NULL,
+  `longitude`     DECIMAL(9,6) NOT NULL,
+  `timezone`      VARCHAR(64) NOT NULL COMMENT 'IANA tz of the location; event times are local to it',
+  `created`       DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `created_by`    VARCHAR(36) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_trip_tripID` (`tripID`),
+  KEY `idx_trip_user` (`userID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+--
+-- Table structure for table `trip_participant`
+--
+
+DROP TABLE IF EXISTS `trip_participant`;
+CREATE TABLE `trip_participant` (
+  `id`            INT NOT NULL AUTO_INCREMENT,
+  `participantID` VARCHAR(36) NOT NULL,
+  `tripID`        VARCHAR(36) NOT NULL,
+  `name`          VARCHAR(100) NOT NULL,
+  `token`         VARCHAR(64) NOT NULL COMMENT 'secrets.token_urlsafe; the participant URL',
+  `created`       DATETIME DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_trip_participant_id` (`participantID`),
+  UNIQUE KEY `uq_trip_participant_token` (`token`),
+  KEY `idx_trip_participant_trip` (`tripID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+--
+-- Table structure for table `trip_event`
+--
+
+DROP TABLE IF EXISTS `trip_event`;
+CREATE TABLE `trip_event` (
+  `id`            INT NOT NULL AUTO_INCREMENT,
+  `eventID`       VARCHAR(36) NOT NULL,
+  `tripID`        VARCHAR(36) NOT NULL,
+  `participantID` VARCHAR(36) NOT NULL COMMENT 'Creator; carried forward on every row',
+  `start`         DATETIME NOT NULL COMMENT 'Local to trip.timezone',
+  `end`           DATETIME NOT NULL,
+  `title`         VARCHAR(255) NULL COMMENT 'NULL sentinel = deleted; latest row per eventID is current',
+  `description`   TEXT NULL,
+  `location`      VARCHAR(255) NULL COMMENT 'Free text; linked to a Google Maps search',
+  `created`       DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `created_by`    VARCHAR(36) NOT NULL COMMENT 'participantID, or owner userID for admin deletes',
+  PRIMARY KEY (`id`),
+  KEY `idx_trip_event_eventID` (`eventID`),
+  KEY `idx_trip_event_trip` (`tripID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+--
+-- Table structure for table `trip_response`
+--
+
+DROP TABLE IF EXISTS `trip_response`;
+CREATE TABLE `trip_response` (
+  `id`            INT NOT NULL AUTO_INCREMENT,
+  `eventID`       VARCHAR(36) NOT NULL,
+  `participantID` VARCHAR(36) NOT NULL,
+  `attending`     TINYINT(1) NULL COMMENT '1 yes, 0 no, NULL undecided',
+  `strength`      TINYINT NOT NULL DEFAULT 0 COMMENT '0-10 preference strength',
+  `preference`    TEXT NULL,
+  `created`       DATETIME DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_trip_response_event` (`eventID`, `participantID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+--
 -- Table structure for table `log`
 --
 
@@ -1439,7 +1545,9 @@ INSERT INTO `user_permissionAccess` (access, name, resource, description, create
   (8192, 'Study',   'study',   'Daily study collections', '2025-12-27 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c'),
   (16384,'Quote',   'quote',   'Quote tracker',           '2025-12-27 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c'),
   (32768,'Recipe',  'recipe',  'Recipe tracker',          '2026-06-05 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c'),
-  (131072,'Meal',   'meal',    'Meal / macro tracker',    '2026-10-01 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c');
+  (131072,'Meal',   'meal',    'Meal / macro tracker',    '2026-10-01 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c'),
+  (262144,'Recommendation','recommendation','Public recommendations document','2026-11-12 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c'),
+  (524288,'Trip',   'trip',    'Trip planner with shared preferences','2026-11-21 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c');
 /*!40000 ALTER TABLE `user_permissionAccess` ENABLE KEYS */;
 UNLOCK TABLES;
 

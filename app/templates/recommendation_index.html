@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ section_title or 'Recommendations' }} - {{ username }} - jttbh{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/recommendation.css') }}?v={{ datetime.now().timestamp()|int }}">
+{% endblock %}
+
+{% set area = 'recommendation' %}
+
+{% block content %}
+<main class="recommendation">
+  <header>
+    <h1>{{ username }}'s Recommendations</h1>
+    <nav>
+      {% if section_title %}<a href="{{ url_for('recommendation.index', username=username) }}">&larr; Whole document</a>{% else %}<a href="{{ url_for('recommendation.index', username=username) }}">Link to this document</a>{% endif %}
+      {% if is_owner %} · <a href="{{ url_for('recommendation.edit', username=username) }}">Edit</a>{% endif %}
+    </nav>
+  </header>
+
+  <article class="recommendation-body">
+    {% if html %}{{ html }}{% else %}<p>Nothing here yet.</p>{% endif %}
+  </article>
+</main>
+{% endblock %}

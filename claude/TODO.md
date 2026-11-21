@@ -1,5 +1,23 @@
 # TODO
 
+## Trips (shared preference planner) — built 2026-11-21, not committed
+
+- [x] Migration `migrations/20261121_trip.sql` (trip, trip_participant, trip_event, trip_response + perm row 524288). Applied to the dev DB; **PROD still needs it**, and jason's prod perms need bit 524288 if not already all-bits
+- [x] `app/routes/trip.py` owner setup + token participant page; Open-Meteo geocode + weather
+- [x] test/test_trip.py (6 passing); test-client E2E on dev (create, links, anon view, add/edit/delete, 403 on other's event, 404 bad token); browser-checked desktop + mobile
+- [ ] Run migration on prod
+
+### Skipped for now
+- Time-grid layout; multi-day events show only on their start day; no admin-side event editing (delete only)
+
+## Recommendations — built 2026-11-12, not committed
+
+- [x] Migration `migrations/20261112_recommendation.sql` (table + perm row 262144). Applied to the dev DB; **PROD still needs it**
+- [x] `app/routes/recommendation.py`: public whole-doc and section views, textarea edit, confirm step for renamed headings
+- [x] test/test_recommendation.py (5 passing); end-to-end test-client flow verified on dev (keep link, new link, old link 404s)
+- [ ] Run migration on prod
+- [ ] Add Recommendation (and Recipe/Scripture/Meal, also missing) to admin `PERM_LABELS` so non-admins can be granted it
+
 ## Journal templates — built 2026-10-06, not committed
 
 Template markup (one question per line, type in trailing `[brackets]`, `# ` = heading, blank lines ignored):

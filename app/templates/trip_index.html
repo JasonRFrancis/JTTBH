@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Trips - jttbh{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/trip.css') }}?v={{ datetime.now().timestamp()|int }}">
+{% endblock %}
+
+{% set area = 'trip' %}
+
+{% block content %}
+<article class="trip">
+  <header><h1>Trips</h1></header>
+
+  <section>
+    {% if trips %}
+    <ul>
+      {% for t in trips %}
+      <li><a href="{{ url_for('trip.edit', username=username, trip_id=t.tripID) }}">{{ t.title }}</a>
+        — {{ t.start|format_day }} to {{ t.end|format_day }}, {{ t.location_name }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>No trips yet.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>New trip</h2>
+    <form method="post" action="{{ url_for('trip.create', username=username) }}" class="trip-form">
+      <label>Title <input name="title" required maxlength="255"></label>
+      <label>Description <textarea name="description" rows="4"></textarea></label>
+      <label>Start <input type="date" name="start" required></label>
+      <label>End <input type="date" name="end" required></label>
+      <label>Location <input name="location" required placeholder="City, or City, Country"></label>
+      <label>Participants (one name per line) <textarea name="participants" rows="5"></textarea></label>
+      <button type="submit">Create trip</button>
+    </form>
+  </section>
+</article>
+{% endblock %}

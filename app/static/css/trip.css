@@ -1,0 +1,126 @@
+/* Trip planner. Mobile-first: days stack; seven columns from 900px.
+   Owner pages (body.trip) keep the site look; the participant page
+   (body.trip-shared) gets Young Serif + Work Sans and a warm palette. */
+
+/* Young Serif & Work Sans: SIL OFL 1.1 (licenses in ../fonts/*-OFL.txt), via open-foundry.com */
+@font-face { font-family: 'Young Serif'; src: url('../fonts/YoungSerif-wght.woff2') format('woff2'); font-weight: 300 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Work Sans'; src: url('../fonts/WorkSans-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Work Sans'; src: url('../fonts/WorkSans-Italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Work Sans'; src: url('../fonts/WorkSans-SemiBold.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+
+.trip {
+  --trip-card: #fff;
+  --trip-line: var(--oc-gray-3);
+  --trip-muted: var(--oc-gray-7);
+  --trip-accent: var(--oc-blue-6);
+  --trip-accent-ink: var(--oc-blue-8);
+  --trip-chip: var(--oc-blue-0);
+  --trip-chip-on: var(--oc-blue-2);
+  --trip-soft: var(--oc-gray-0);
+}
+
+/* Forms (shared by owner + participant pages) */
+.trip-form label, .trip-form fieldset { display: block; margin-bottom: .5em; }
+.trip-form input:not([type=radio]):not([type=range]), .trip-form textarea { width: 100%; box-sizing: border-box; }
+.trip-form fieldset label:has(> input[type=radio]) { display: inline; margin-right: 1em; }
+.trip-form output { font-weight: bold; margin-left: .5em; }
+.trip-links li { margin-bottom: .75em; }
+.trip-links input { width: 100%; box-sizing: border-box; font-family: monospace; font-size: .8em; }
+.trip-links form, .trip-inline { display: inline; }
+.trip-greeting { font-size: 1.3em; margin: 0; }
+
+/* Calendar */
+.trip-week { margin: 1em 0; }
+.trip-day { background: var(--trip-card); border: 1px solid var(--trip-line); padding: .4em; margin-bottom: .4em; min-width: 0; overflow-wrap: anywhere; }
+.trip-day--out { display: none; }
+.trip-day--selected { border-color: var(--trip-accent); box-shadow: inset 0 0 0 1px var(--trip-accent); }
+.trip-day h2 { font-size: 1em; margin: 0 0 .25em; }
+.trip-day h2 a[aria-current] { text-decoration: none; color: var(--trip-accent-ink); }
+.trip-weather summary { cursor: pointer; font-size: .9em; }
+.trip-weather table { font-size: .8em; border-collapse: collapse; }
+.trip-weather td { padding: 0 .3em; }
+.trip-day-events { list-style: none; margin: .3em 0; padding: 0; font-size: .85em; }
+.trip-day-events li { background: var(--trip-chip); border-left: 3px solid var(--trip-accent); padding: .1em .3em; margin: .2em 0; }
+.trip-day-events li.trip-day-event--selected { background: var(--trip-chip-on); }
+.trip-day-events a { text-decoration: none; color: inherit; display: block; }
+.trip-day-events time { color: var(--trip-muted); }
+.trip-add { display: inline-block; font-size: .85em; margin-top: .3em; }
+
+/* Add form + event list below the calendar */
+.trip-panel { background: var(--trip-card); border: 1px solid var(--trip-accent); padding: .75em; margin: 1em 0; }
+.trip-event { border-top: 1px solid var(--trip-line); padding: .75em 0; }
+.trip-event h3 { margin: 0; }
+.trip-event header p { margin: .1em 0 .5em; color: var(--trip-muted); }
+.trip-mine fieldset { background: var(--trip-soft); }
+.trip-responses { width: 100%; border-collapse: collapse; font-size: .9em; margin: .5em 0; }
+.trip-responses caption { text-align: left; font-weight: bold; }
+.trip-responses th, .trip-responses td { text-align: left; padding: .2em .3em; border-bottom: 1px solid var(--trip-line); vertical-align: top; }
+.trip-responses meter { width: 3em; }
+
+@media (min-width: 900px) {
+  .trip-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3em; align-items: start; }
+  .trip-day { margin: 0; min-height: 6em; }
+  .trip-day--out { display: block; opacity: .35; }
+}
+
+/* ------------------------------------------------------------
+   Participant page: softer type and an autumn palette
+   ------------------------------------------------------------ */
+body.trip-shared {
+  --trip-bg: #fbf5ec;          /* cream */
+  --trip-ink: #3a2e28;         /* warm brown-black */
+  --trip-display: 'Young Serif', Georgia, serif;
+  --font-family: 'Work Sans', system-ui, sans-serif;  /* base.css body + form controls read this */
+  background: var(--trip-bg);
+  color: var(--trip-ink);
+  line-height: 1.55;
+
+  .trip {
+    --trip-card: #fffdf9;
+    --trip-line: #eadfce;
+    --trip-muted: #7a6a5e;
+    --trip-accent: #b5501a;     /* pumpkin; 4.9:1 on cream */
+    --trip-accent-ink: #8f3d12;
+    --trip-chip: #f7e6d6;
+    --trip-chip-on: #efcdb0;
+    --trip-soft: #f4efe4;
+    --trip-sage: #5f7d4f;
+    max-width: 78rem;
+    margin: 0 auto;
+  }
+  main { margin: 2rem 1rem 3rem; }
+  a { color: var(--trip-accent-ink); }
+  a:hover { color: var(--trip-accent); }
+
+  h1, h2, h3 { font-family: var(--trip-display); font-weight: 500; line-height: 1.15; color: var(--trip-ink); }
+  .trip > header h1 { font-size: clamp(2rem, 5vw, 3rem); margin: .1em 0 .2em; }
+  .trip-greeting { font-family: var(--trip-display); color: var(--trip-sage); font-size: 1.4rem; }
+  .trip-list > h2, .trip-panel h2 { font-size: 1.6rem; margin: 0 0 .4em; }
+  .trip-event h3 { font-size: 1.35rem; }
+  .trip-event h3 a { color: var(--trip-ink); text-decoration: none; }
+  .trip-event h3 a:hover { color: var(--trip-accent); }
+
+  .trip-day { border-radius: 10px; box-shadow: 0 1px 2px rgba(58, 46, 40, .06); }
+  .trip-day h2 { font-size: 1.05rem; }
+  .trip-day h2 a { color: var(--trip-ink); text-decoration: none; }
+  .trip-day h2 a:hover { color: var(--trip-accent); }
+  .trip-day--selected { background: #fff8f0; }
+  .trip-day-events li { border-radius: 0 6px 6px 0; }
+  .trip-add { color: var(--trip-sage); font-weight: 600; text-decoration: none; }
+  .trip-add:hover { color: var(--trip-accent); text-decoration: underline; }
+
+  .trip-panel { border-radius: 12px; box-shadow: 0 4px 14px rgba(181, 80, 26, .12); }
+  .trip-event { border-top-color: var(--trip-line); }
+  .trip-mine fieldset { border: 1px solid var(--trip-line); border-radius: 10px; padding: .75em 1em; }
+  .trip-mine legend { font-family: var(--trip-display); color: var(--trip-sage); padding: 0 .3em; }
+  .trip-form input:not([type=radio]):not([type=range]), .trip-form textarea {
+    border: 1px solid #d9cbb8; border-radius: 8px; padding: .35em .5em; background: #fff;
+  }
+  .trip-form input:focus-visible, .trip-form textarea:focus-visible { outline: 2px solid var(--trip-accent); outline-offset: 1px; }
+  input[type=range], input[type=radio] { accent-color: var(--trip-accent); }
+  .trip-form output { color: var(--trip-accent); }
+  .trip-responses th { color: var(--trip-muted); font-weight: 600; }
+
+  button { background-color: var(--trip-accent); border-color: transparent; padding: .45rem 1.1rem .4rem; }
+  button:hover { background-color: var(--trip-accent-ink); }
+}

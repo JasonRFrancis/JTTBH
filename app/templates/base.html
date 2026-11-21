@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}" sizes="any">
 </head>
 <body class="{{ area | default('') }}">
-  <header>
+  {% if not bare %}<header>
     <h1><a class="site-name" href="/"><b>Just Trying to be Helpful</b></a></h1>
     {% if session.get('user_id') %}<login-element>
       <a href="{{ url_for('user.settings', username=session.username) }}" class="login-username">{{ session.username.upper() }}</a>
@@ -34,11 +34,13 @@
     {% endif %}{% if has_perm(16384) %}<li><label for="menuCheckbox">{% if area == 'quote' %}<b>Quotes</b>{% else %}<a href="{{ url_for('quote.index', username=session.username) }}">Quotes</a>{% endif %}</label></li>
     {% endif %}{% if has_perm(32768) %}<li><label for="menuCheckbox">{% if area == 'recipe' %}<b>Recipes</b>{% else %}<a href="{{ url_for('recipe.index', username=session.username) }}">Recipes</a>{% endif %}</label></li>
     {% endif %}{% if has_perm(131072) %}<li><label for="menuCheckbox">{% if area == 'meal' %}<b>Meals</b>{% else %}<a href="{{ url_for('meal.index', username=session.username) }}">Meals</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(262144) %}<li><label for="menuCheckbox">{% if area == 'recommendation' %}<b>Recommendations</b>{% else %}<a href="{{ url_for('recommendation.index', username=session.username) }}">Recommendations</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(524288) %}<li><label for="menuCheckbox">{% if area == 'trip' %}<b>Trips</b>{% else %}<a href="{{ url_for('trip.index', username=session.username) }}">Trips</a>{% endif %}</label></li>
     {% endif %}{% if has_perm(65536) %}<li><label for="menuCheckbox">{% if area == 'scripture' %}<b>Scripture</b>{% else %}<a href="{{ url_for('scripture.index', username=session.username) }}">Scripture</a>{% endif %}</label></li>
     {% endif %}{% if session.get('user_id') %}<li><label for="menuCheckbox">{% if area == 'report' %}<b>Report a bug</b>{% else %}<a href="{{ url_for('report.index', username=session.username) }}">Report a bug</a>{% endif %}</label></li>
     {% endif %}
     </ul>
-  </nav>
+  </nav>{% endif %}
   {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<messages aria-live="polite" aria-label="Notifications">
       {% for category, message in messages %}<p class="message message--{{ category }}" role="alert">{{ message }}</p>
       {% endfor %}
@@ -69,7 +71,9 @@
       QUOTE:       16384,
       RECIPE:      32768,
       SCRIPTURE:   65536,
-      MEAL:        131072
+      MEAL:        131072,
+      RECOMMENDATION: 262144,
+      TRIP:        524288
     };
     {% if session.get('user_id') %}
     const SESSION = {

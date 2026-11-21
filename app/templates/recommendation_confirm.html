@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Confirm Links - jttbh{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/recommendation.css') }}?v={{ datetime.now().timestamp()|int }}">
+{% endblock %}
+
+{% set area = 'recommendation' %}
+
+{% block content %}
+<main class="recommendation">
+  <header>
+    <h1>Renamed headings</h1>
+    <a href="{{ url_for('recommendation.edit', username=username) }}">&larr; Back without saving</a>
+  </header>
+
+  <form method="post" action="{{ url_for('recommendation.confirm_post', username=username, draft_id=draft_id) }}">
+    {% for c in changes %}
+    <fieldset>
+      <legend><s>{{ c.old }}</s> &rarr; <b>{{ c.new }}</b></legend>
+      <label><input type="radio" name="keep_{{ c.index }}" value="1" checked> Keep link <code>/section/{{ c.anchor }}</code></label>
+      <label><input type="radio" name="keep_{{ c.index }}" value="0"> New link <code>/section/{{ c.new_anchor }}</code> (old link stops working)</label>
+    </fieldset>
+    {% endfor %}
+    <button type="submit">Save</button>
+  </form>
+</main>
+{% endblock %}

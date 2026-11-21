@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ trip.title }} - jttbh{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/trip.css') }}?v={{ datetime.now().timestamp()|int }}">
+{% endblock %}
+
+{% set area = 'trip-shared' %}{# own body class: softer fonts + palette, scoped in trip.css #}
+{% set bare = true %}{# participant page: no site header or menu #}
+
+{% macro maps(q) %}https://www.google.com/maps/search/?api=1&amp;query={{ q|urlencode }}{% endmacro %}
+
+{# Page URL with the given filters (anything omitted is cleared). #}
+{% macro here(day=none, event=none, add=none, anchor='events') %}{{ url_for('trip.view', username=username, token=token, day=day, event=event, add=add, _anchor=anchor) }}{% endmacro %}
+
+{# Hidden fields so a POST returns to the same filtered list. #}
+{% macro keep() %}
+{% if sel_day %}<input type="hidden" name="day" value="{{ sel_day }}">{% endif %}
+{% if sel_event %}<input type="hidden" name="event" value="{{ sel_event }}">{% endif %}
+{% endmacro %}
+
+{% macro event_fields(e, day) %}
+<label>Title <input name="title" required maxlength="255" value="{{ e.title if e else '' }}"></label>
+<label>Start <input type="datetime-local" name="start" required
+  value="{{ e.start.strftime('%Y-%m-%dT%H:%M') if e else day.isoformat() ~ 'T12:00' }}"
+  min="{{ trip.start }}T00:00" max="{{ trip.end }}T23:59"></label>
+<label>End <input type="datetime-local" name="end" required
+  value="{{ e.end.strftime('%Y-%m-%dT%H:%M') if e else day.isoformat() ~ 'T13:00' }}"></label>
+<label>Description <textarea name="description" rows="3">{{ (e.description or '') if e else '' }}</textarea></label>
+<label>Location (optional) <input name="location" maxlength="255" value="{{ (e.location or '') if e else '' }}"></label>
+{% endmacro %}
+
+{% block content %}
+<article class="trip">
+  <header>
+    <p class="trip-greeting">Hi, {{ me.name }}!</p>
+    <h1>{{ trip.title }}</h1>
+    <p>{{ trip.start|format_day }} – {{ trip.end|format_day }} ·
+      <a href="{{ maps(trip.latitude ~ ',' ~ trip.longitude) }}">{{ trip.location_name }}</a></p>
+    {% if trip.description %}<section class="trip-description">{{ trip.description|markdown }}</section>{% endif %}
+    <p>Use <b>+ Add</b> on a day to add an event. Pick a day or event to narrow the list below.
+      Times are local to {{ trip.location_name }} ({{ trip.timezone }}).{% if not has_weather %} No forecast yet; weather shows up about 16 days out.{% endif %}</p>
+  </header>
+
+  {% for week in weeks %}
+  <section class="trip-week" aria-label="Week of {{ week[0].date|format_day }}">
+    {% for day in week %}
+    <section class="trip-day{% if not day.in_trip %} trip-day--out{% endif %}{% if day.date == sel_day or day.date == add_day %} trip-day--selected{% endif %}" id="day-{{ day.date }}">
+      <h2>{% if day.in_trip %}<a href="{{ here(day=day.date.isoformat()) }}"{% if day.date == sel_day %} aria-current="true"{% endif %}>{{ day.date|format_day_short }}</a>{% else %}{{ day.date|format_day_short }}{% endif %}</h2>
+      {% if day.weather %}{% set w = day.weather %}
+      <details class="trip-weather">
+        <summary title="{{ w.label }}">{{ w.icon }} {{ w.hi|round|int }}°/{{ w.lo|round|int }}°{% if w.rain is not none %} · {{ w.rain }}%{% endif %}</summary>
+        <p>{{ w.label }}</p>
+        {% if w.hours %}
+        <table>
+          {% for h in w.hours %}
+          <tr><td>{{ h.time.strftime('%-I %p') }}</td><td title="{{ h.label }}">{{ h.icon }}</td><td>{{ h.temp|round|int }}°</td><td>{% if h.rain is not none %}{{ h.rain }}%{% endif %}</td></tr>
+          {% endfor %}
+        </table>
+        {% else %}<p>No hourly forecast.</p>{% endif %}
+      </details>
+      {% endif %}
+
+      {% if day.events %}
+      <ul class="trip-day-events">
+        {% for e in day.events %}
+        <li{% if e.eventID == sel_event %} class="trip-day-event--selected"{% endif %}>
+          <a href="{{ here(event=e.eventID) }}"{% if e.eventID == sel_event %} aria-current="true"{% endif %}><time>{{ e.start.strftime('%-I:%M') }}</time> {{ e.title }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if day.in_trip %}<a class="trip-add" href="{{ here(day=day.date.isoformat(), add=day.date.isoformat(), anchor='add-event') }}">+ Add</a>{% endif %}
+    </section>
+    {% endfor %}
+  </section>
+  {% endfor %}
+
+  {% if add_day %}
+  <section id="add-event" class="trip-panel">
+    <h2>Add an event on {{ add_day|format_day }}</h2>
+    <form method="post" action="{{ url_for('trip.event_create', username=username, token=token) }}" class="trip-form">
+      {{ keep() }}<input type="hidden" name="add" value="{{ add_day }}">
+      {{ event_fields(none, add_day) }}
+      <button type="submit">Add event</button>
+      <a href="{{ here(day=sel_day.isoformat() if sel_day else none) }}">Cancel</a>
+    </form>
+  </section>
+  {% endif %}
+
+  <section id="events" class="trip-list">
+    <h2>{% if sel_event and listed %}{{ listed[0].title }}{% elif sel_day %}Events on {{ sel_day|format_day }}{% else %}All events{% endif %}</h2>
+    {% if sel_day or sel_event %}<p><a href="{{ here() }}">Show all events</a></p>{% endif %}
+
+    {% for e in listed %}
+    <article class="trip-event" id="event-{{ e.eventID }}">
+      <header>
+        <h3><a href="{{ here(event=e.eventID) }}">{{ e.title }}</a></h3>
+        <p><time>{{ e.start|format_day_short }} {{ e.start.strftime('%-I:%M %p') }} – {{ e.end.strftime('%-I:%M %p') }}</time>
+          · {{ e.going }} going{% if e.creator %} · added by {{ e.creator }}{% endif %}</p>
+      </header>
+      {% if e.location %}<p>📍 <a href="{{ maps(e.location) }}">{{ e.location }}</a></p>{% endif %}
+      {% if e.description %}{{ e.description|markdown }}{% endif %}
+
+      {% set mine = e.mine %}
+      <form method="post" action="{{ url_for('trip.response_update', username=username, token=token, event_id=e.eventID) }}" class="trip-form trip-mine">
+        {{ keep() }}
+        <fieldset>
+          <legend>Your preference</legend>
+          <span>Going?</span>
+          <label><input type="radio" name="attending" value="1" {% if mine and mine.attending == 1 %}checked{% endif %}> Yes</label>
+          <label><input type="radio" name="attending" value="0" {% if mine and mine.attending == 0 %}checked{% endif %}> No</label>
+          <label>Preference <textarea name="preference" rows="2" placeholder="e.g. earlier start, the trail by the river">{{ (mine.preference or '') if mine else '' }}</textarea></label>
+          <label>How strongly? (0–10)
+            <input type="range" name="strength" min="0" max="10" step="1" value="{{ mine.strength if mine else 5 }}"
+              oninput="this.nextElementSibling.value = this.value">
+            <output>{{ mine.strength if mine else 5 }}</output>
+          </label>
+          <button type="submit">Save</button>
+        </fieldset>
+      </form>
+
+      {% if e.others %}
+      <table class="trip-responses">
+        <caption>Everyone else</caption>
+        <thead><tr><th>Who</th><th>Going</th><th>Strength</th><th>Preference</th></tr></thead>
+        <tbody>
+        {% for r in e.others %}
+        <tr><td>{{ r.name }}</td>
+          <td>{{ {1: 'Yes', 0: 'No'}.get(r.attending, '?') }}</td>
+          <td><meter min="0" max="10" value="{{ r.strength }}">{{ r.strength }}</meter> {{ r.strength }}</td>
+          <td>{{ r.preference or '' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p><small>No one else has responded yet.</small></p>
+      {% endif %}
+
+      {% if e.participantID == me.participantID %}
+      <details>
+        <summary>Edit or delete this event</summary>
+        <form method="post" action="{{ url_for('trip.event_update', username=username, token=token, event_id=e.eventID) }}" class="trip-form">
+          {{ keep() }}
+          {{ event_fields(e, e.start.date()) }}
+          <button type="submit">Save event</button>
+        </form>
+        <form method="post" action="{{ url_for('trip.event_delete_own', username=username, token=token, event_id=e.eventID) }}" onsubmit="return confirm('Delete this event?')">
+          {% if sel_day %}<input type="hidden" name="day" value="{{ sel_day }}">{% endif %}
+          <button type="submit">Delete event</button>
+        </form>
+      </details>
+      {% endif %}
+    </article>
+    {% else %}
+    <p>No events {% if sel_day or sel_event %}here{% else %}yet{% endif %}. Use <b>+ Add</b> on a day in the calendar.</p>
+    {% endfor %}
+  </section>
+</article>
+{% endblock %}

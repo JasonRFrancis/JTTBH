@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Recommendations - jttbh{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/recommendation.css') }}?v={{ datetime.now().timestamp()|int }}">
+{% endblock %}
+
+{% set area = 'recommendation' %}
+
+{% block content %}
+<main class="recommendation">
+  <header>
+    <h1>Edit Recommendations</h1>
+    <a href="{{ url_for('recommendation.index', username=username) }}">View public page &rarr;</a>
+  </header>
+
+  <section>
+    <form method="post" action="{{ url_for('recommendation.update', username=username) }}">
+      <label for="recommendation-body">Markdown</label>
+      <textarea id="recommendation-body" name="body" rows="30" class="recommendation-editor">{{ body }}</textarea>
+      <button type="submit">Save</button>
+    </form>
+    <p>Every <code>#</code> heading gets its own public link to that section and everything under it. If you rename a heading, you'll be asked whether it keeps its old link.</p>
+  </section>
+</main>
+{% endblock %}
