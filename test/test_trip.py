@@ -92,3 +92,15 @@ def test_parse_weather_groups_hours_under_their_day():
     day = parse_weather(data)[date(2026, 11, 25)]
     assert day['label'] == 'Light rain' and day['hi'] == 55.0
     assert [h['temp'] for h in day['hours']] == [45.0]   # the 26th's hour is not attached
+
+
+def test_linkify_links_urls_but_never_passes_html_through():
+    # Descriptions come from token-link visitors: markup must be escaped, URLs clickable.
+    from app.routes.trip import linkify
+    out = str(linkify('Cabin: https://airbnb.com/rooms/1?a=1&b=2. <script>x</script>\nSee (https://x.com)'))
+    assert '<a href="https://airbnb.com/rooms/1?a=1&amp;b=2" target="_blank" rel="noopener">' in out
+    assert 'rooms/1?a=1&amp;b=2</a>. ' in out          # trailing period not part of the link
+    assert '<script>' not in out and '&lt;script&gt;' in out
+    assert '<br>' in out and '(<a href="https://x.com"' in out and '</a>)' in out
+    assert '<a' not in str(linkify('javascript:alert(1)'))
+    assert str(linkify(None)) == ''

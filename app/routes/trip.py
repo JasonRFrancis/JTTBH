@@ -39,6 +39,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 
 import requests
+from markupsafe import Markup, escape
 from flask import (
     Blueprint,
     abort,
@@ -152,6 +153,29 @@ def parse_event_form(form, trip: dict) -> tuple[dict | None, str | None]:
         'description': form.get('description', '').strip() or None,
         'location': form.get('location', '').strip()[:255] or None,
     }, None
+
+
+URL_RE = re.compile(r'https?://[^\s<>"\']+')
+
+
+@trip_bp.app_template_filter('linkify')
+def linkify(text: str | None) -> Markup:
+    """Escape text, turn bare http(s) URLs into links, keep line breaks.
+
+    Used instead of the site `markdown` filter because participant text comes
+    from token-link visitors, and `markdown` passes raw HTML through.
+    """
+    text = (text or '').replace('\r\n', '\n')
+    out, pos = [], 0
+    for m in URL_RE.finditer(text):
+        url = m.group().rstrip('.,;:!?')       # trailing punctuation ends the sentence
+        if url.endswith(')') and '(' not in url:
+            url = url[:-1]                     # "(see https://x.com)"
+        out += [escape(text[pos:m.start()]),
+                Markup('<a href="{0}" target="_blank" rel="noopener">{0}</a>').format(url)]
+        pos = m.start() + len(url)
+    out.append(escape(text[pos:]))
+    return Markup('<br>\n').join(Markup('').join(out).split('\n'))
 
 
 def parse_response_form(form) -> dict:

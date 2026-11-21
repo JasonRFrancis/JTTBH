@@ -38,7 +38,7 @@
     <h1>{{ trip.title }}</h1>
     <p>{{ trip.start|format_day }} – {{ trip.end|format_day }} ·
       <a href="{{ maps(trip.latitude ~ ',' ~ trip.longitude) }}">{{ trip.location_name }}</a></p>
-    {% if trip.description %}<section class="trip-description">{{ trip.description|markdown }}</section>{% endif %}
+    {% if trip.description %}<p class="trip-description">{{ trip.description|linkify }}</p>{% endif %}
     <p>Use <b>+ Add</b> on a day to add an event. Pick a day or event to narrow the list below.
       Times are local to {{ trip.location_name }} ({{ trip.timezone }}).{% if not has_weather %} No forecast yet; weather shows up about 16 days out.{% endif %}</p>
   </header>
@@ -102,7 +102,7 @@
           · {{ e.going }} going{% if e.creator %} · added by {{ e.creator }}{% endif %}</p>
       </header>
       {% if e.location %}<p>📍 <a href="{{ maps(e.location) }}">{{ e.location }}</a></p>{% endif %}
-      {% if e.description %}{{ e.description|markdown }}{% endif %}
+      {% if e.description %}<p>{{ e.description|linkify }}</p>{% endif %}
 
       {% set mine = e.mine %}
       <form method="post" action="{{ url_for('trip.response_update', username=username, token=token, event_id=e.eventID) }}" class="trip-form trip-mine">
