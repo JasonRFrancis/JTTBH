@@ -91,8 +91,9 @@
   {% endif %}
 
   <section id="events" class="trip-list">
-    <h2>{% if sel_event and listed %}{{ listed[0].title }}{% elif sel_day %}Events on {{ sel_day|format_day }}{% else %}All events{% endif %}</h2>
-    {% if sel_day or sel_event %}<p><a href="{{ here() }}">Show all events</a></p>{% endif %}
+    {# A selected event's own heading names it, so the list heading is skipped. #}
+    {% if not sel_event %}<h2>{% if sel_day %}Events on {{ sel_day|format_day }}{% else %}All events{% endif %}</h2>{% endif %}
+    {% if sel_day or sel_event %}<p class="trip-show-all"><a href="{{ here() }}">&larr; Show all events</a></p>{% endif %}
 
     {% for e in listed %}
     <article class="trip-event" id="event-{{ e.eventID }}">

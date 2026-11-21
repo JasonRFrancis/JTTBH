@@ -48,7 +48,13 @@
 
 /* Add form + event list below the calendar */
 .trip-panel { background: var(--trip-card); border: 1px solid var(--trip-accent); padding: .75em; margin: 1em 0; }
-.trip-event { border-top: 1px solid var(--trip-line); padding: .75em 0; }
+.trip-event { border-top: 1px solid var(--trip-line); padding: 1.75em 0; }
+.trip-event:first-of-type { border-top: 0; padding-top: .5em; }
+.trip-show-all a {
+  display: inline-block; padding: .4em 1.1em; border-radius: 999px; font-weight: 600; text-decoration: none;
+  background: var(--trip-accent); color: #fff;
+}
+.trip-show-all a:hover, .trip-show-all a:focus-visible { background: var(--trip-accent-ink); color: #fff; }
 .trip-event h3 { margin: 0; }
 .trip-event header p { margin: .1em 0 .5em; color: var(--trip-muted); }
 .trip-mine fieldset { background: var(--trip-soft); }
@@ -91,6 +97,7 @@ body.trip-shared {
   main { margin: 2rem 1rem 3rem; }
   a { color: var(--trip-accent-ink); }
   a:hover { color: var(--trip-accent); }
+  .trip-show-all a, .trip-show-all a:hover { color: #fff; }
 
   h1, h2, h3 { font-family: var(--trip-display); font-weight: 500; line-height: 1.15; color: var(--trip-ink); }
   .trip > header h1 { font-size: clamp(2rem, 5vw, 3rem); margin: .1em 0 .2em; }
