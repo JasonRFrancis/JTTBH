@@ -563,11 +563,11 @@ def event_delete_own(username: str, token: str, event_id: str):
 @trip_bp.route('/go/<token>/response/update/post/<event_id>', methods=['POST'])
 def response_update(username: str, token: str, event_id: str):
     me, trip = _guest(username, token)
-    _event(trip['tripID'], event_id)
+    e = _event(trip['tripID'], event_id)
     v = parse_response_form(request.form)
     db_manager.execute_insert(
         'INSERT INTO trip_response (eventID, participantID, attending, strength, preference, created) '
         'VALUES (%s, %s, %s, %s, %s, %s)',
         (event_id, me['participantID'], v['attending'], v['strength'], v['preference'], datetime.now()))
-    flash('Saved your response.', 'success')
+    flash(f'Saved your preference for "{e["title"]}".', 'success')
     return _back(username, token, event=request.form.get('event') or None, anchor=f'event-{event_id}')
