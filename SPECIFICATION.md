@@ -435,6 +435,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
     5. Weather: Open-Meteo forecast (°F), daily + hourly, for whichever trip days fall in its served window (~90 days back to ~16 days ahead), cached 30 min per process. On failure the page renders without weather
     6. Database tables: `trip` (insert-only, sentinel `title`), `trip_participant` (direct INSERT/DELETE; `token` UNIQUE), `trip_event` (insert-only, sentinel `title`; `participantID` = creator), `trip_response` (insert-only; latest per event+participant)
     7. Migration: `migrations/20261121_trip.sql`
+  16. Digest
+    1. Designated under the `digest` area; reading requires `PERM_DIGEST` (1048576), which isn't in the default grant. The page is read-only: the local agent on the Mac mini writes each night's digest through the API
+    2. `GET /<username>/digest/` redirects to the latest day; `GET /<username>/digest/view/<YYYY-MM-DD>` shows that day with links to the previous and next days that have a digest
+    3. API: `POST /api/v1/<username>/digests` `{date, title, body}` (markdown; posting the same date again replaces it) and `GET /api/v1/<username>/digests?date=` (latest when omitted). Read/write bit 1048576
+    4. Rendering: the body summarises email and saved links, so it can carry text an outside sender wrote. It is rendered with `render_safe` (`app/models/digest_model.py`), not the site-wide `markdown` filter: raw HTML is escaped and links that aren't http, https or mailto lose their `href`
+    5. Database table: `digest` (insert-only; latest row per `userID` + `digest_date` is current; sentinel `title` NULL = deleted)
+    6. Migration: `migrations/20261205_digest.sql`
 5. Partially built / stubbed features
   1. Triage
     1. Designated under `triage` (`PERM_TRIAGE` 128, needs read+write); uses Google APIs (`app/services/google_services.py`, the `google_services` singleton) to pull the user's Gmail inbox (last 3 days) and next-week calendar events
@@ -795,6 +802,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
       | 17  | 131072| Meal          | Meal / macro tracker                |
       | 18  | 262144| Recommendation| Public recommendations document     |
       | 19  | 524288| Trip          | Trip planner, shared preferences    |
+      | 20  | 1048576| Digest       | Daily digest from the local agent   |
       ```
     3. Standard Permission Sets
       1. Admin: 4294967295 (All permissions)

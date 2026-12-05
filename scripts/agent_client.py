@@ -152,6 +152,13 @@ class JTTBHClient:
     def delete_task(self, project_id: str, task_id: str) -> None:
         self._request('DELETE', f'/projects/{project_id}/tasks/{task_id}')
 
+    # -- daily digest ---------------------------------------------------
+
+    def post_digest(self, day: str, title: str, body_markdown: str) -> None:
+        """Publish the digest for ``day`` (YYYY-MM-DD). Posting the same day
+        again replaces it. Needs the digest write bit (1048576) on the key."""
+        self._request('POST', '/digests', {'date': day, 'title': title, 'body': body_markdown})
+
 
 def _demo() -> None:
     c = JTTBHClient(os.environ['JTTBH_URL'], os.environ['JTTBH_API_KEY'],

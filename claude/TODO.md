@@ -1,5 +1,15 @@
 # TODO
 
+## Digest (local agent's nightly digest) — built 2026-12-05, branch `digest-page`
+
+- [x] Migration `migrations/20261205_digest.sql` (digest table + perm row 1048576)
+- [x] `app/models/digest_model.py` (insert-only reads/writes, `render_safe`), `app/routes/digest.py`, `digest_view.html`, nav link
+- [x] API `GET/POST /api/v1/<username>/digests`; `JTTBHClient.post_digest`
+- [x] test/test_digest.py (11 passing); test-client check of the page (redirect to latest, prev link, HTML escaped, 404 bad date, 403 other user / no perm)
+- [ ] Run migration on dev and prod (needs jason)
+- [ ] Grant jason's account bit 1048576; mint the agent's key with `{"read": 1048832, "write": 1048832}` (digest + bookmark)
+- [ ] Browser check on dev, desktop + mobile
+
 ## Trips (shared preference planner) — built 2026-11-21, not committed
 
 - [x] Migration `migrations/20261121_trip.sql` (trip, trip_participant, trip_event, trip_response + perm row 524288). Applied to the dev DB; applied to prod
