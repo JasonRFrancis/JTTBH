@@ -1,5 +1,6 @@
 .admin-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 1.5rem;
   margin-bottom: 2rem;
@@ -7,7 +8,8 @@
 
 .admin-header nav {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0 1rem;
   font-size: 0.9rem;
 }
 
@@ -290,3 +292,13 @@
 .error-list li { padding: 0.5rem 0; border-bottom: 1px solid var(--oc-gray-3); }
 .error-list summary { cursor: pointer; }
 .error-list code { margin: 0 0.5rem; }
+
+/* Topics: a compact index in columns; delete is a quiet × beside each name */
+.topic-add { display: flex; gap: .5rem; max-width: 30rem; }
+.topic-add input { flex: 1; }
+.topic-list { list-style: none; padding: 0; columns: 14rem; column-gap: 2rem; }
+.topic-list li { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; break-inside: avoid; padding: .15rem 0; border-bottom: 1px solid var(--oc-gray-2); }
+.topic-list form { display: inline; }
+.topic-list button { background: none; border: 0; padding: 0 .25rem; color: var(--oc-gray-5); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.topic-list button:hover, .topic-list button:focus-visible { background: none; color: var(--oc-red-8); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

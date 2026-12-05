@@ -27,15 +27,10 @@
 
 <section class="admin-section" aria-labelledby="add-topic-heading">
   <h2 id="add-topic-heading">Add Topic</h2>
-  <form method="post" action="{{ url_for('admin.topic_create', username=username) }}" class="icon-form">
-    <div class="form-row">
-      <label for="new-topic-name">Name <span aria-hidden="true">*</span></label>
-      <input type="text" id="new-topic-name" name="name" required maxlength="200"
-             placeholder="e.g. Faith">
-    </div>
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary">Add Topic</button>
-    </div>
+  <form method="post" action="{{ url_for('admin.topic_create', username=username) }}" class="topic-add">
+    <label for="new-topic-name" class="sr-only">Topic name</label>
+    <input type="text" id="new-topic-name" name="name" required maxlength="200" placeholder="e.g. Faith">
+    <button type="submit">Add</button>
   </form>
 </section>
 
@@ -43,13 +38,13 @@
   <h2 id="topics-heading">Current Topics ({{ topics | length }})</h2>
 
   {% if topics %}
-  <ul class="topic-list" role="list">
+  <ul class="topic-list">
     {% for topic in topics %}
-    <li class="topic-row">
-      <span><strong>{{ topic.name }}</strong></span>
+    <li>
+      {{ topic.name }}
       <form method="post" action="{{ url_for('admin.topic_delete', username=username, topic_id=topic.id) }}"
-            onsubmit="return confirm('Delete topic \'{{ topic.name }}\'?')">
-        <button type="submit" class="btn btn-danger">Delete</button>
+            onsubmit='return confirm({{ ("Delete the topic “" ~ topic.name ~ "”?") | tojson }})'>
+        <button type="submit" aria-label="Delete {{ topic.name }}" title="Delete">&times;</button>
       </form>
     </li>
     {% endfor %}
