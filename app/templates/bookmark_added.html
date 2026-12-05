@@ -9,7 +9,28 @@
            height: 100vh; margin: 0; background: #fff; color: #1a1a1a; }
     p { font-size: 1rem; color: #555; }
   </style>
+  {% if bookmark_id %}
+  <script>
+    // The Read Later bookmarklet sends the page's text after we ask for it.
+    // Without an opener (or if nothing arrives) just close, as before.
+    (function () {
+      var done = false;
+      function finish() { if (!done) { done = true; window.close(); } }
+      if (!window.opener) { finish(); return; }
+      window.addEventListener('message', function (e) {
+        if (e.source !== window.opener || !e.data || e.data.jttbh !== 'content' || !e.data.text) return;
+        var body = new URLSearchParams({ content: e.data.text });
+        fetch('{{ url_for('bookmark.content_post', username=username, bookmark_id=bookmark_id) }}',
+              { method: 'POST', body: body, credentials: 'same-origin' })
+          .finally(finish);
+      });
+      window.opener.postMessage('jttbh-ready', '*');
+      setTimeout(finish, 4000);
+    })();
+  </script>
+  {% else %}
   <script>window.close();</script>
+  {% endif %}
 </head>
 <body>
   <p>Bookmark saved. You may close this window.</p>

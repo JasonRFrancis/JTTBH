@@ -904,7 +904,8 @@ def quick_save(username: str):
             "UPDATE bookmark SET read_later = 1 WHERE bookmarkID = %s AND userID = %s",
             (existing_id, user_id)
         )
-        return render_template('bookmark_added.html', username=username, message='Already saved — marked as Read Later.')
+        return render_template('bookmark_added.html', username=username, bookmark_id=existing_id,
+                               message='Already saved — marked as Read Later.')
 
     bookmark_id = str(uuid.uuid4())
     db_manager.execute_insert(
@@ -914,7 +915,39 @@ def quick_save(username: str):
         (bookmark_id, user_id, url, title or None, datetime.now(), user_id),
     )
     _auto_assign_new_bookmark(user_id, bookmark_id, url)
-    return render_template('bookmark_added.html', username=username, message='Saved to Read Later!')
+    return render_template('bookmark_added.html', username=username, bookmark_id=bookmark_id,
+                           message='Saved to Read Later!')
+
+
+CONTENT_MAX = 200_000  # characters; a long article is ~60K, so this only stops abuse
+
+
+@bookmark_bp.route('/content/post/<bookmark_id>', methods=['POST'])
+@login_required
+@permission_required_read(PERM_BOOKMARK)
+@permission_required_write(PERM_BOOKMARK)
+def content_post(username: str, bookmark_id: str):
+    """Store the article text the Read Later bookmarklet captured from the page.
+
+    Called by fetch() from the quick-save window, so it answers JSON instead of
+    redirecting. Stored as plain text in bookmark_content for the local agent; never rendered as HTML.
+    """
+    text = request.form.get('content', '')[:CONTENT_MAX].strip()
+    if not text:
+        return jsonify({'status': 'error', 'message': 'No content'}), 400
+    owned = db_manager.execute_one(
+        "SELECT 1 FROM bookmark WHERE bookmarkID = %s AND userID = %s",
+        (bookmark_id, session['user_id']),
+    )
+    if not owned:
+        return jsonify({'status': 'error', 'message': 'Not found'}), 404
+    # Existing bookmark_content table, insert-only: the newest row per bookmark wins.
+    db_manager.execute_insert(
+        "INSERT INTO bookmark_content (bookmarkID, content_text, extracted, status) "
+        "VALUES (%s, %s, NOW(), 'captured')",
+        (bookmark_id, text),
+    )
+    return jsonify({'status': 'ok', 'chars': len(text)})
 
 
 @bookmark_bp.route('/add')
@@ -960,7 +993,14 @@ def settings(username: str):
         "if(/[?&]sk=/.test(n)&&!/[?&]sk=/.test(h)&&n.split(/[?#]/)[0]===h.split(/[?#]/)[0])h=n;"
         "var u=encodeURIComponent(h);"
         "var t=encodeURIComponent(document.title);"
-        "window.open('https://jttbh.com/{username}/bookmark/quick-save?url='+u+'&title='+t,'_blank');"
+        "var w=window.open('https://jttbh.com/{username}/bookmark/quick-save?url='+u+'&title='+t,'_blank');"
+        # Paywalled pages (Medium friend links) only unlock in the reader's own
+        # browser, so send the text they are looking at once the jttbh window asks.
+        "var a=document.querySelector('article')||document.querySelector('main')||document.body;"
+        "var x=(a.innerText||'').slice(0,200000);"
+        "window.addEventListener('message',function(e){{"
+        "if(e.source===w&&e.origin==='https://jttbh.com'&&e.data==='jttbh-ready')"
+        "w.postMessage({{jttbh:'content',text:x}},'https://jttbh.com');}});"
         "}})();"
     ).format(username=username)
     return render_template(
