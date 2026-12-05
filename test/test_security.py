@@ -99,3 +99,23 @@ def test_baseline_security_headers(client):
     assert r.headers['X-Content-Type-Options'] == 'nosniff'
     assert r.headers['X-Frame-Options'] == 'SAMEORIGIN'
     assert r.headers['Referrer-Policy'] == 'strict-origin-when-cross-origin'
+
+
+# ---------------------------------------------------------------------------
+# Shared-list Markdown
+# ---------------------------------------------------------------------------
+
+def test_shared_list_titles_render_markdown_but_not_html():
+    """
+    Shared-list items are written by other members. Titles used to go through
+    marked.js into innerHTML unsanitised, so one member could run script in
+    another's session. They are now rendered on the server with HTML escaped.
+    """
+    app = create_app()
+    with app.test_request_context():
+        f = app.jinja_env.filters['markdown_inline']
+        html = str(f('**Buy** milk <img src=x onerror=alert(1)> [x](javascript:alert(1))'))
+    assert '<strong>Buy</strong>' in html
+    assert '<img' not in html
+    assert 'javascript:' not in html
+    assert not html.startswith('<p>')
