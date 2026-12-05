@@ -247,70 +247,42 @@ class TestTodoModelDelete:
 
 
 @pytest.mark.unit
-class TestTodoModelPushForward:
-    """Tests for push-forward logic."""
+class TestTodoModelCarryOver:
+    """
+    Undone daily todos from earlier days roll onto today when the page loads.
 
-    def test_push_forward_check_queries_correct_date(self, mock_db):
-        """push_forward_check() should query todo_pushedForward for today."""
+    The 2026-11-08 "Todo updates" commit replaced the old push-forward to
+    Someday Soon with migrate_to_today(); these tests encode that newer
+    decision (annoyances.md still describes the Someday Soon behaviour).
+    """
+
+    def test_only_incomplete_live_daily_todos_before_today_are_selected(self, mock_db):
         from app.models.todo_model import TodoModel
 
-        mock_db.execute_one.return_value = None
+        mock_db.execute_query.return_value = []
+        TodoModel.migrate_to_today(TEST_USER['userID'], today)
 
-        TodoModel.push_forward_check(TEST_USER['userID'], today)
+        sql, params = mock_db.execute_query.call_args[0]
+        assert params == (TEST_USER['userID'], today)
+        assert "list_type = 'daily'" in sql
+        assert 'due < %s' in sql            # today's own items are left alone
+        assert 'completed IS NULL' in sql   # done items stay on their day
+        assert 'title IS NOT NULL' in sql   # soft-deleted items stay deleted
 
-        call_args = mock_db.execute_one.call_args[0]
-        params = call_args[1]
-        assert today in params or str(today) in str(params)
-
-    def test_push_forward_returns_integer_count(self, mock_db):
-        """push_forward() should return the number of items pushed forward."""
+    def test_each_carry_over_is_moved_onto_today(self, mock_db):
         from app.models.todo_model import TodoModel
 
-        # Simulate 3 incomplete yesterday todos
-        incomplete_todos = [
-            {**SYNTHETIC_TODOS[0], 'due': yesterday, 'completed': None},
-            {**SYNTHETIC_TODOS[0], 'todoID': 'todo-x1', 'due': yesterday, 'completed': None},
-            {**SYNTHETIC_TODOS[0], 'todoID': 'todo-x2', 'due': yesterday, 'completed': None},
-        ]
-        mock_db.execute_query.return_value = incomplete_todos
-        mock_db.execute_one.return_value = None  # nothing already pushed today
-        mock_db.execute_insert.return_value = 1
+        mock_db.execute_query.return_value = [{'todoID': 'a'}, {'todoID': 'b'}]
+        with patch.object(TodoModel, 'move') as move:
+            count = TodoModel.migrate_to_today(TEST_USER['userID'], today)
 
-        count = TodoModel.push_forward(TEST_USER['userID'], today)
-
-        assert isinstance(count, int)
-        assert count >= 0
-
-    def test_push_forward_moves_items_straight_to_someday_soon(self, mock_db):
-        """
-        A previous-day carry-over must land directly in the Someday Soon
-        planning list -- it should never stop in today's daily list first.
-        This encodes the annoyances.md decision to drop the old
-        "one free day, then Someday" grace period.
-        """
-        from app.models.todo_model import TodoModel
-
-        incomplete_todos = [
-            {**SYNTHETIC_TODOS[0], 'due': yesterday, 'completed': None},
-        ]
-        mock_db.execute_query.return_value = incomplete_todos
-        mock_db.execute_one.return_value = None  # not already pushed today
-        mock_db.execute_insert.return_value = 1
-
-        TodoModel.push_forward(TEST_USER['userID'], today)
-
-        # First execute_insert call is the new `todo` row for the carry-over
-        insert_sql, insert_params = mock_db.execute_insert.call_args_list[0][0]
-        assert 'INSERT INTO todo' in insert_sql
-        # Params order: todoID, userID, title, content, due, list_type,
-        #                list_name, position, added, created_by
-        due, list_type, list_name = insert_params[4], insert_params[5], insert_params[6]
-        assert due is None, "carried-over todo must not be re-dated to today"
-        assert list_type == 'planning'
-        assert list_name == 'someday_soon'
+        assert count == 2
+        move.assert_has_calls([
+            call('a', TEST_USER['userID'], new_due=today),
+            call('b', TEST_USER['userID'], new_due=today),
+        ])
 
 
-@pytest.mark.unit
 class TestTodoModelReorder:
     """Tests for TodoModel.reorder()"""
 
