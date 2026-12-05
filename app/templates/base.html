@@ -10,44 +10,38 @@
 </head>
 <body class="{{ area | default('') }}">
   {% if not bare %}<header>
-    <h1><a href="/"><b>Just Trying to be Helpful</b></a></h1>
+    <h1><a class="site-name" href="/"><b>Just Trying to be Helpful</b></a></h1>
     {% if session.get('user_id') %}<login-element>
-      <a href="{{ url_for('user.settings', username=session.username) }}">{{ session.username }}</a>
+      <a href="{{ url_for('user.settings', username=session.username) }}" class="login-username">{{ session.username.upper() }}</a>
     </login-element>{% endif %}
   </header>
-  {% if session.get('user_id') %}
-  {% set nav_items = [
-       (1,       'admin',          'admin.dashboard',      'Admin'),
-       (8,       'dashboard',      'dashboard.index',      'Dashboard'),
-       (4,       'appointment',    'appointment.index',    'Appointments'),
-       (16,      'todo',           'todo.index',           'To-do'),
-       (32,      'habit',          'habit.index',          'Habits'),
-       (64,      'project',        'project.index',        'Projects'),
-       (256,     'bookmark',       'bookmark.index',       'Bookmarks'),
-       (512,     'fitness',        'fitness.index',        'Fitness'),
-       (1024,    'chore',          'chore.index',          'Chores'),
-       (2048,    'media',          'media.index',          'Media'),
-       (4096,    'journal',        'journal.index',        'Journal'),
-       (8192,    'study',          'study.index',          'Study'),
-       (16384,   'quote',          'quote.index',          'Quotes'),
-       (32768,   'recipe',         'recipe.index',         'Recipes'),
-       (131072,  'meal',           'meal.index',           'Meals'),
-       (262144,  'recommendation', 'recommendation.index', 'Recommendations'),
-       (524288,  'trip',           'trip.index',           'Trips'),
-       (1048576, 'digest',         'digest.index',         'Digest'),
-       (65536,   'scripture',      'scripture.index',      'Scripture'),
-     ] %}
-  <nav aria-label="Main navigation">
-    <input type="checkbox" id="menu">
-    <label for="menu">Menu</label>
-    <ul>
-    {% for bit, key, endpoint, label in nav_items if has_perm(bit) %}
-      <li><label for="menu">{% if area == key %}<b aria-current="page">{{ label }}</b>{% else %}<a href="{{ url_for(endpoint, username=session.username) }}">{{ label }}</a>{% endif %}</label></li>
-    {% endfor %}
-      <li><label for="menu">{% if area == 'report' %}<b aria-current="page">Report a bug</b>{% else %}<a href="{{ url_for('report.index', username=session.username) }}">Report a bug</a>{% endif %}</label></li>
+  <nav aria-label="Main navigation" id="menuToggle">
+    <input type="checkbox" id="menuCheckbox" />
+    <span></span><span></span><span></span>
+    <ul id="menu">
+    {% if has_perm(1) %}<li><label for="menuCheckbox">{% if area == 'admin' %}<b>Admin</b>{% else %}<a href="{{ url_for('admin.dashboard', username=session.username) }}">Admin</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(8) %}<li><label for="menuCheckbox">{% if area == 'dashboard' %}<b>Dashboard</b>{% else %}<a href="{{ url_for('dashboard.index', username=session.username) }}">Dashboard</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(4) %}<li><label for="menuCheckbox">{% if area == 'appointment' %}<b>Appointments</b>{% else %}<a href="{{ url_for('appointment.index', username=session.username) }}">Appointments</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(16) %}<li><label for="menuCheckbox">{% if area == 'todo' %}<b>To-do</b>{% else %}<a href="{{ url_for('todo.index', username=session.username) }}">To-do</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(32) %}<li><label for="menuCheckbox">{% if area == 'habit' %}<b>Habits</b>{% else %}<a href="{{ url_for('habit.index', username=session.username) }}">Habits</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(64) %}<li><label for="menuCheckbox">{% if area == 'project' %}<b>Projects</b>{% else %}<a href="{{ url_for('project.index', username=session.username) }}">Projects</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(256) %}<li><label for="menuCheckbox">{% if area == 'bookmark' %}<b>Bookmarks</b>{% else %}<a href="{{ url_for('bookmark.index', username=session.username) }}">Bookmarks</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(512) %}<li><label for="menuCheckbox">{% if area == 'fitness' %}<b>Fitness</b>{% else %}<a href="{{ url_for('fitness.index', username=session.username) }}">Fitness</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(1024) %}<li><label for="menuCheckbox">{% if area == 'chore' %}<b>Chores</b>{% else %}<a href="{{ url_for('chore.index', username=session.username) }}">Chores</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(2048) %}<li><label for="menuCheckbox">{% if area == 'media' %}<b>Media</b>{% else %}<a href="{{ url_for('media.index', username=session.username) }}">Media</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(4096) %}<li><label for="menuCheckbox">{% if area == 'journal' %}<b>Journal</b>{% else %}<a href="{{ url_for('journal.index', username=session.username) }}">Journal</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(8192) %}<li><label for="menuCheckbox">{% if area == 'study' %}<b>Study</b>{% else %}<a href="{{ url_for('study.index', username=session.username) }}">Study</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(16384) %}<li><label for="menuCheckbox">{% if area == 'quote' %}<b>Quotes</b>{% else %}<a href="{{ url_for('quote.index', username=session.username) }}">Quotes</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(32768) %}<li><label for="menuCheckbox">{% if area == 'recipe' %}<b>Recipes</b>{% else %}<a href="{{ url_for('recipe.index', username=session.username) }}">Recipes</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(131072) %}<li><label for="menuCheckbox">{% if area == 'meal' %}<b>Meals</b>{% else %}<a href="{{ url_for('meal.index', username=session.username) }}">Meals</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(262144) %}<li><label for="menuCheckbox">{% if area == 'recommendation' %}<b>Recommendations</b>{% else %}<a href="{{ url_for('recommendation.index', username=session.username) }}">Recommendations</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(524288) %}<li><label for="menuCheckbox">{% if area == 'trip' %}<b>Trips</b>{% else %}<a href="{{ url_for('trip.index', username=session.username) }}">Trips</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(1048576) %}<li><label for="menuCheckbox">{% if area == 'digest' %}<b>Digest</b>{% else %}<a href="{{ url_for('digest.index', username=session.username) }}">Digest</a>{% endif %}</label></li>
+    {% endif %}{% if has_perm(65536) %}<li><label for="menuCheckbox">{% if area == 'scripture' %}<b>Scripture</b>{% else %}<a href="{{ url_for('scripture.index', username=session.username) }}">Scripture</a>{% endif %}</label></li>
+    {% endif %}{% if session.get('user_id') %}<li><label for="menuCheckbox">{% if area == 'report' %}<b>Report a bug</b>{% else %}<a href="{{ url_for('report.index', username=session.username) }}">Report a bug</a>{% endif %}</label></li>
+    {% endif %}
     </ul>
-  </nav>
-  {% endif %}{% endif %}
+  </nav>{% endif %}
   {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<flash-messages aria-live="polite">
       {% for category, message in messages %}<p data-kind="{{ category }}" role="{{ 'alert' if category in ('error', 'warning') else 'status' }}">{{ message }}</p>
       {% endfor %}
