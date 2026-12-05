@@ -86,6 +86,12 @@ from app.services.decorators import (
     PERM_JOURNAL,
     PERM_STUDY,
     PERM_QUOTE,
+    PERM_RECIPE,
+    PERM_SCRIPTURE,
+    PERM_MEAL,
+    PERM_RECOMMENDATION,
+    PERM_TRIP,
+    PERM_DIGEST,
 )
 
 
@@ -106,13 +112,11 @@ DEFAULT_PERM_WRITE = 32766
 # Ordered list of (bit, label) for the permissions checkbox matrix
 PERM_LABELS = [
     (PERM_ADMIN,       'Admin'),
-    (PERM_PODCAST,     'Podcast'),
     (PERM_APPOINTMENT, 'Appointment'),
     (PERM_DASHBOARD,   'Dashboard'),
     (PERM_TODO,        'Todo'),
     (PERM_HABIT,       'Habit'),
     (PERM_PROJECT,     'Project'),
-    (PERM_TRIAGE,      'Triage'),
     (PERM_BOOKMARK,    'Bookmark'),
     (PERM_FITNESS,     'Fitness'),
     (PERM_CHORE,       'Chore'),
@@ -120,7 +124,25 @@ PERM_LABELS = [
     (PERM_JOURNAL,     'Journal'),
     (PERM_STUDY,       'Study'),
     (PERM_QUOTE,       'Quote'),
+    (PERM_RECIPE,      'Recipe'),
+    (PERM_SCRIPTURE,   'Scripture'),
+    (PERM_MEAL,        'Meal'),
+    (PERM_RECOMMENDATION, 'Recommendation'),
+    (PERM_TRIP,        'Trip'),
+    (PERM_DIGEST,      'Digest'),
 ]
+
+# Bits the form shows. Saving replaces only these; any other bit a user holds
+# (reserved Podcast/Triage bits, or a feature added later) is kept as it was.
+_FORM_MASK = sum(bit for bit, _ in PERM_LABELS)
+
+
+def merge_permission_bits(current: int, checked: list[int]) -> int:
+    """Return *current* with the form-managed bits replaced by *checked*."""
+    chosen = 0
+    for bit in checked:
+        chosen |= bit & _FORM_MASK
+    return (int(current or 0) & ~_FORM_MASK) | chosen
 
 
 # ---------------------------------------------------------------------------
@@ -541,19 +563,29 @@ def update_permissions(username: str, user_id: str):
 
     Form data
     ---------
-    perm_read  – integer value of the read bitmask (sum of checked boxes)
-    perm_write – integer value of the write bitmask (sum of checked boxes)
+    perm_read  – one value per checked read box (the bit)
+    perm_write – one value per checked write box (the bit)
+
+    Works without JavaScript: the browser sends each checked box and the
+    server sums them, keeping any bit the form does not show.
     """
     target = _get_user_by_id(user_id)
     if target is None:
         abort(404)
 
     try:
-        perm_read  = int(request.form.get('perm_read',  0))
-        perm_write = int(request.form.get('perm_write', 0))
+        read_bits  = [int(v) for v in request.form.getlist('perm_read')]
+        write_bits = [int(v) for v in request.form.getlist('perm_write')]
     except (ValueError, TypeError):
         flash('Invalid permission values.', 'error')
         return redirect(url_for('admin.users', username=username))
+
+    current = db_manager.execute_one(
+        'SELECT `read`, `write` FROM user_permission WHERE userID = %s ORDER BY id DESC LIMIT 1',
+        (user_id,),
+    ) or {}
+    perm_read  = merge_permission_bits(current.get('read'),  read_bits)
+    perm_write = merge_permission_bits(current.get('write'), write_bits)
 
     acting_user_id = session['user_id']
 
