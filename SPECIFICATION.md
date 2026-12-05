@@ -443,12 +443,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
     5. Database table: `digest` (insert-only; latest row per `userID` + `digest_date` is current; sentinel `title` NULL = deleted)
     6. Migration: `migrations/20261205_digest.sql`
 5. Partially built / stubbed features
-  1. Triage
-    1. Designated under `triage` (`PERM_TRIAGE` 128, needs read+write); uses Google APIs (`app/services/google_services.py`, the `google_services` singleton) to pull the user's Gmail inbox (last 3 days) and next-week calendar events
-    2. Auth: OAuth tokens are minted at login with `gmail.readonly` + `calendar.readonly` scopes. `auth.google_login` uses `prompt='consent select_account'` so Google always returns a `refresh_token`; `oauth2callback` only writes `refresh_token` when Google supplies one (never nulls a stored one). If `google_services.get_credentials` can't produce valid creds the view shows "Reconnect Google" → `auth.google_login`
-    3. Each inbox email has **→ Todo** (`POST /<username>/triage/todo/post/<gmail_id>` — creates today's daily todo from the subject) and **→ Project** (`POST .../triage/project/post/<gmail_id>` — `ProjectModel.create`, name = subject, description = snippet). Both then insert a `triage` row (gmailID) so the message drops off the list; `_get_triaged_ids` filters them out on load
-    4. Unhandled email is left alone (no dismiss action). Calendar events display read-only — event → todo is not built yet
-    5. Google Cloud Console setup (API enablement, consent-screen scopes/test users, redirect URI) is managed outside the app
+  1. Triage — removed 2026-12-05. Gmail and Calendar are now read only by the local agent on the Mac mini (its own Google Cloud project), never by this server. `PERM_TRIAGE` (128) stays reserved; the site's Google sign-in asks only for `openid`, `email`, `profile` and stores no tokens (`migrations/20261205_drop_google_tokens.sql` clears old ones)
   2. Vacation Mode
     1. The user is presented with a simple calendar on which they can mark individual days when they will be on vacation
     2. This triggers vacation mode for those days
@@ -724,7 +719,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
       3. If expired, use `refresh_token` to obtain new `access_token`
       4. Update user table with new tokens
       5. If refresh fails, redirect to re-authentication
-      6. For triage feature, tokens MUST include `gmail.readonly` and `calendar.readonly` scopes
+      6. Since 2026-12-05 sign-in requests no API scopes, so no tokens are stored or refreshed; the token columns are unused
     7. Google OAuth Setup (Production)
       1. Create OAuth 2.0 credentials:
         1. Go to: https://console.cloud.google.com/apis/credentials
@@ -734,8 +729,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
         1. `openid` (user authentication)
         2. `email` (user email)
         3. `profile` (user name)
-        4. `https://www.googleapis.com/auth/gmail.readonly` (for triage)
-        5. `https://www.googleapis.com/auth/calendar.readonly` (for triage)
       3. Environment variables:
         1. `GOOGLE_CLIENT_ID=<your_client_id>`
         2. `GOOGLE_CLIENT_SECRET=<your_client_secret>`
@@ -790,7 +783,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
       | 4   | 16    | Todo          | Todo lists                          |
       | 5   | 32    | Habit         | Habit tracking                      |
       | 6   | 64    | Project       | Projects                            |
-      | 7   | 128   | Triage        | Email/Calendar triage               |
+      | 7   | 128   | Triage        | Removed 2026-12-05 (bit reserved)   |
       | 8   | 256   | Bookmark      | Bookmarks                           |
       | 9   | 512   | Fitness       | Fitness program                     |
       | 10  | 1024  | Chore         | Household chores (REQUIRED FEATURE) |
@@ -1033,16 +1026,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
     3. Approval/rejection sends email notifications to users
     4. Default permissions granted upon approval
   2. Google API Integration
-    1. OAuth scopes: `gmail.readonly`, `calendar.readonly` for triage features
-    2. Credentials stored in `google_credentials` JSON field
-    3. API access via `app/services/google_services.py` GoogleServicesManager
+    1. Sign-in only (`openid`, `email`, `profile`); no Gmail/Calendar access and no stored tokens since 2026-12-05
   3. Email Notifications
     1. Admin alerts for new user signups
     2. User notifications for approval/rejection
     3. Permission change notifications
     4. SMTP configuration via environment variables
   4. Key Integrations
-    1. Google APIs: Gmail (readonly) and Calendar (readonly) for triage functionality
+    1. Google: sign-in only
     2. Email System: SMTP notifications for user approval workflow
     3. TMDB API (`api.themoviedb.org/3`): Show and movie search, streaming info, episode lists. Key via `TMDB_API_KEY` env var; implemented in `app/services/tmdb.py`
     4. Steam Web API (`api.steampowered.com`): Imports user's game library via `IPlayerService/GetOwnedGames/v0001/`. Implemented in `app/services/steam.py`; credentials stored in `user_preference`

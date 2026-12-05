@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Privacy Policy - jttbh{% endblock %}
+
+{% block content %}
+<main class="legal">
+  <article>
+    <header>
+      <h1>Privacy Policy</h1>
+      <p>Effective December 5, 2026</p>
+    </header>
+
+    <section>
+      <h2>The short version</h2>
+      <p>jttbh.com ("Just Trying to be Helpful") is a personal productivity site run by one person, not a company. Your data belongs to you. It is never sold, never shared for advertising, and never used to train AI models. You can export or delete it at any time.</p>
+    </section>
+
+    <section>
+      <h2>What we collect</h2>
+      <ul>
+        <li><strong>Your Google sign-in profile:</strong> your name, email address and Google account ID, used to create and identify your account.</li>
+        <li><strong>What you enter:</strong> todos, habits, projects, bookmarks, journal entries, recipes, meals, trips and the other items you add to the site.</li>
+        <li><strong>Request logs:</strong> the pages you visit, form submissions, your IP address and browser type, kept to find bugs and keep the site secure.</li>
+      </ul>
+      <p>The site uses a session cookie to keep you signed in. It uses no advertising or analytics trackers.</p>
+    </section>
+
+    <section>
+      <h2>How Google user data is used</h2>
+      <p>jttbh.com's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+      <p>The site asks Google only for your name, email address and account ID, to sign you in. It does not request access to your Gmail, Calendar, Drive or any other Google data, and it does not keep Google access tokens after you sign in. Your profile information is not sold, not shared, not used for advertising and not used to train AI models.</p>
+    </section>
+
+    <section>
+      <h2>Services that process data</h2>
+      <ul>
+        <li><strong>Linode (Akamai)</strong> hosts the site and its database in the United States.</li>
+        <li><strong>Google</strong> provides sign-in.</li>
+        <li><strong>Anthropic:</strong> if you click "Summarize" on a saved link, the text of that public web page is sent to Anthropic's API to write the summary.</li>
+      </ul>
+      <p>Data is shared with no one else, except where required by law.</p>
+    </section>
+
+    <section>
+      <h2>Your control</h2>
+      <ul>
+        <li>Ask for a copy of your data or for your account to be deleted, and it will be done within 30 days.</li>
+        <li>Revoke the site's access to your Google account at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+        <li>When an account is deleted, its data is removed from the database.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Security</h2>
+      <p>The site is served over HTTPS, access is limited to signed-in users with the right permissions, and API keys are stored as hashes. No system is perfectly secure, and you will be told promptly if a breach affects your data.</p>
+    </section>
+
+    <section>
+      <h2>Children</h2>
+      <p>The site is not directed to children under 13 and does not knowingly collect their data.</p>
+    </section>
+
+    <section>
+      <h2>Changes and contact</h2>
+      <p>If this policy changes in a way that affects how your data is used, you will be told and asked to agree before the change applies to you. Questions or requests: <a href="mailto:jason@jttbh.com">jason@jttbh.com</a>.</p>
+      <p>See also the <a href="{{ url_for('terms') }}">Terms of Service</a>.</p>
+    </section>
+  </article>
+</main>
+{% endblock %}

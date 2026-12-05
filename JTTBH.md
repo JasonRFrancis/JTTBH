@@ -80,7 +80,7 @@ Dates in URLs: ISO `YYYY-MM-DD`. POST action names: `create`, `update`, `delete`
 | 4 | 16 | `PERM_TODO` | Todo |
 | 5 | 32 | `PERM_HABIT` | Habit |
 | 6 | 64 | `PERM_PROJECT` | Projects |
-| 7 | 128 | `PERM_TRIAGE` | Triage |
+| 7 | 128 | `PERM_TRIAGE` | Triage (removed 2026-12-05; bit reserved) |
 | 8 | 256 | `PERM_BOOKMARK` | Bookmarks |
 | 9 | 512 | `PERM_FITNESS` | Fitness |
 | 10 | 1024 | `PERM_CHORE` | Chores |

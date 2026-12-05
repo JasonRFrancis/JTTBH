@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Terms of Service - jttbh{% endblock %}
+
+{% block content %}
+<main class="legal">
+  <article>
+    <header>
+      <h1>Terms of Service</h1>
+      <p>Effective December 5, 2026</p>
+    </header>
+
+    <section>
+      <h2>About the site</h2>
+      <p>jttbh.com is a personal productivity site run by an individual for himself and people he invites. Accounts are approved by the site owner. By signing in you agree to these terms and the <a href="{{ url_for('privacy') }}">Privacy Policy</a>.</p>
+    </section>
+
+    <section>
+      <h2>Your content</h2>
+      <p>You own everything you add to the site. You give the site only the permission it needs to store, display and process that content for you. The site makes no claim to your content and does not sell or share it.</p>
+    </section>
+
+    <section>
+      <h2>Acceptable use</h2>
+      <p>Don't use the site to break the law, to access other people's data, to interfere with the site's operation, or to store content you don't have the right to store. Accounts that do may be suspended.</p>
+    </section>
+
+    <section>
+      <h2>Google sign-in</h2>
+      <p>You sign in with your Google account. The site receives only your name, email address and account ID. You can remove its access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+    </section>
+
+    <section>
+      <h2>No warranty</h2>
+      <p>The site is provided free and "as is," without warranties of any kind. It may change, be unavailable, or be shut down. Keep your own copies of anything important. To the extent the law allows, the site owner is not liable for any loss arising from your use of the site.</p>
+    </section>
+
+    <section>
+      <h2>Ending your account</h2>
+      <p>You can ask to close your account at any time, and your data will be deleted within 30 days. The site owner may close accounts or the site with reasonable notice where possible.</p>
+    </section>
+
+    <section>
+      <h2>Changes and law</h2>
+      <p>These terms may be updated, and material changes will be announced on the site. These terms are governed by the laws of the State of Indiana, USA. Questions: <a href="mailto:jason@jttbh.com">jason@jttbh.com</a>.</p>
+    </section>
+  </article>
+</main>
+{% endblock %}
