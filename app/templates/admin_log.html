@@ -20,64 +20,91 @@
   </nav>
 </header>
 
+<form method="get" action="{{ url_for('admin.log', username=username) }}" class="log-filters">
+  <label>Period
+    <select name="days">
+      {% for d, label in [(1, 'Last day'), (7, 'Last 7 days'), (30, 'Last 30 days'), (365, 'Last year')] %}
+      <option value="{{ d }}"{% if filters.days == d %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Who
+    <select name="who">
+      <option value="">Everyone</option>
+      <option value="users"{% if filters.who == 'users' %} selected{% endif %}>Signed in</option>
+      <option value="anon"{% if filters.who == 'anon' %} selected{% endif %}>Signed out</option>
+    </select>
+  </label>
+  <label>User <input type="text" name="user" value="{{ filters.user }}"></label>
+  <label>Path contains <input type="text" name="q" value="{{ filters.q }}"></label>
+  <label><input type="checkbox" name="all" value="1"{% if filters.all %} checked{% endif %}> Include assets and polling</label>
+  <button type="submit">Show</button>
+  <a href="{{ url_for('admin.log', username=username) }}">Reset</a>
+</form>
+
+<section aria-labelledby="summary-heading" class="log-summary">
+  <h2 id="summary-heading">Summary</h2>
+  <dl class="log-totals">
+    <div><dt>Requests</dt><dd>{{ summary.requests or 0 }}</dd></div>
+    <div><dt>Signed-in users</dt><dd>{{ summary.users or 0 }}</dd></div>
+    <div><dt>Signed-out requests</dt><dd>{{ summary.anonymous or 0 }}</dd></div>
+    <div><dt>Distinct IPs</dt><dd>{{ summary.ips or 0 }}</dd></div>
+  </dl>
+  <div class="log-tops">
+    <table>
+      <caption>By user</caption>
+      <thead><tr><th scope="col">User</th><th scope="col">Requests</th><th scope="col">Last seen</th></tr></thead>
+      <tbody>
+      {% for r in by_user %}
+      <tr><td>{{ r.who }}</td><td>{{ r.n }}</td><td><time datetime="{{ r.last_seen }}">{{ r.last_seen.strftime('%b %-d, %H:%M') if r.last_seen else '' }}</time></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <table>
+      <caption>Most requested</caption>
+      <thead><tr><th scope="col">Path</th><th scope="col">Requests</th></tr></thead>
+      <tbody>
+      {% for r in top_paths %}
+      <tr><td><a href="{{ url_for('admin.log', username=username, q=r.resource, days=filters.days, all='1' if filters.all else None) }}"><code>{{ r.resource }}</code></a></td><td>{{ r.n }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <section aria-labelledby="log-heading">
-  <h2 id="log-heading">Request Log <small>(up to 500)</small></h2>
-
-  <form method="get" action="{{ url_for('admin.log', username=username) }}" class="log-filters">
-    <input type="text" name="q"    value="{{ filters.q }}"    placeholder="Resource contains…" aria-label="Filter by resource">
-    <input type="text" name="user" value="{{ filters.user }}" placeholder="Username"            aria-label="Filter by username">
-    <input type="date" name="from" value="{{ filters['from'] }}" aria-label="From date">
-    <input type="date" name="to"   value="{{ filters.to }}"   aria-label="To date">
-    <button type="submit">Filter</button>
-    {% if filters.q or filters.user or filters['from'] or filters.to %}
-    <a href="{{ url_for('admin.log', username=username) }}">Clear</a>
-    {% endif %}
-  </form>
-
+  <h2 id="log-heading">Requests <small>(newest first, 100 per page)</small></h2>
   {% if log_rows %}
-  <table class="data-table log-table">
-    <caption class="sr-only">HTTP request log</caption>
+  <table class="log-table">
     <thead>
       <tr>
-        <th scope="col">ID</th>
-        <th scope="col">User</th>
-        <th scope="col">Resource</th>
-        <th scope="col">GET</th>
-        <th scope="col">POST</th>
-        <th scope="col">IP</th>
         <th scope="col">Time</th>
+        <th scope="col">User</th>
+        <th scope="col">Path</th>
+        <th scope="col">Client</th>
       </tr>
     </thead>
     <tbody>
       {% for row in log_rows %}
       <tr>
-        <td>{{ row.id }}</td>
+        <td><time datetime="{{ row.created }}">{{ row.created.strftime('%b %-d %H:%M:%S') if row.created else '' }}</time></td>
         <td>{{ row.username or '—' }}</td>
-        <td><code>{{ row.resource }}</code></td>
-        <td><code>{{ row.get or '' }}</code></td>
-        <td><code>{{ row.post or '' }}</code></td>
-        <td>{{ row.ip or '—' }}</td>
-        <td><time datetime="{{ row.created }}">{{ row.created }}</time></td>
+        <td>
+          <code>{{ row.resource }}</code>
+          {# row['get'], not row.get: .get is the dict method #}
+          {% if row['post'] %}<details><summary>POST data</summary><code>{{ row['post'] }}</code></details>
+          {% elif row['get'] %}<small><code>{{ row['get'] }}</code></small>{% endif %}
+        </td>
+        <td>{{ row.agent }} <small>{{ row.ip or '' }}</small></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  {% if older_id %}
+  <p><a href="{{ url_for('admin.log', username=username, before=older_id, q=filters.q or None, user=filters.user or None, who=filters.who or None, days=filters.days, all='1' if filters.all else None) }}">Older requests &rarr;</a></p>
+  {% endif %}
   {% else %}
-  <p class="muted-text">No entries match the current filters.</p>
+  <p class="muted-text">No requests match these filters.</p>
   {% endif %}
 </section>
-
-{% if error_log %}
-<section aria-labelledby="errlog-heading">
-  <h2 id="errlog-heading">Error Log <small>(journalctl -p err — last 200)</small></h2>
-  <pre class="server-log server-log--error">{{ error_log }}</pre>
-</section>
-{% endif %}
-
-{% if server_log %}
-<section aria-labelledby="syslog-heading">
-  <h2 id="syslog-heading">Server Log <small>(journalctl — last 150 lines)</small></h2>
-  <pre class="server-log">{{ server_log }}</pre>
-</section>
-{% endif %}
 {% endblock %}

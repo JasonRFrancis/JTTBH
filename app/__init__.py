@@ -56,6 +56,11 @@ def create_app(config_object=None):
     # ------------------------------------------------------------------
     _load_config(app, config_object)
 
+    # nginx proxies every request, so remote_addr was always 127.0.0.1 in the
+    # log and error reports. Trust one X-Forwarded-For hop (nginx's own).
+    from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: PLC0415
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
+
     # ------------------------------------------------------------------
     # Jinja2 globals – make Python builtins available in every template
     # ------------------------------------------------------------------
