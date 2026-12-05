@@ -279,3 +279,8 @@
 }
 
 .server-log--error { border-left: 3px solid #dc2626; }
+
+/* Permission summaries read as one comma-separated line, not a tall list */
+.perm-list { list-style: none; padding: 0; margin: 0; }
+.perm-list li { display: inline; margin: 0; }
+.perm-list li + li::before { content: ', '; }

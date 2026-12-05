@@ -362,18 +362,18 @@ initExerciseTypeToggle();
 /* ── Settings page: AJAX form submission (no full page reload) ───────── */
 
 (function initSettingsAjax() {
-  if (!document.querySelector('main.fitness-settings')) return;
+  if (!document.querySelector('article.fitness-settings')) return;
 
   function swapMain(html) {
     var doc      = new DOMParser().parseFromString(html, 'text/html');
-    var newInner = doc.querySelector('main.fitness-settings');
-    var oldInner = document.querySelector('main.fitness-settings');
+    var newInner = doc.querySelector('article.fitness-settings');
+    var oldInner = document.querySelector('article.fitness-settings');
     if (!newInner || !oldInner) return;
     oldInner.replaceWith(newInner);
 
-    var oldMsgs = document.querySelector('body > messages');
+    var oldMsgs = document.querySelector('body > flash-messages');
     if (oldMsgs) oldMsgs.remove();
-    var newMsgs = doc.querySelector('body > messages');
+    var newMsgs = doc.querySelector('body > flash-messages');
     if (newMsgs) {
       var outerMain = document.querySelector('body > main');
       outerMain.parentNode.insertBefore(newMsgs, outerMain);
@@ -401,7 +401,7 @@ initExerciseTypeToggle();
   document.addEventListener('submit', function (e) {
     var form = e.target;
     if (!(form instanceof HTMLFormElement)) return;
-    if (!form.closest('main.fitness-settings')) return;
+    if (!form.closest('article.fitness-settings')) return;
 
     e.preventDefault();
 

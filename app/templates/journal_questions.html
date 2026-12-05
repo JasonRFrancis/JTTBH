@@ -3,13 +3,13 @@
 {% block title %}Journal Questions - jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/journal.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/journal.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% set area = 'journal' %}
 
 {% block content %}
-<main class="journal journal-questions-admin">
+<article class="journal journal-questions-admin">
   <header>
     <h1>Daily Questions</h1>
     <a href="{{ url_for('journal.index', username=username) }}">&larr; Back to Journal</a>
@@ -52,5 +52,5 @@
       <button type="submit">Add Question</button>
     </form>
   </section>
-</main>
+</article>
 {% endblock %}

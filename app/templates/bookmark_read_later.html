@@ -3,13 +3,13 @@
 {% block title %}Read Later - Bookmarks - jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% set area = 'bookmark' %}
 
 {% block content %}
-<main class="bookmark bookmark-read-later">
+<article class="bookmark bookmark-read-later">
   <header class="bookmark-header">
     <h1>Read Later</h1>
     <a href="{{ url_for('bookmark.index', username=username) }}">&larr; All Bookmarks</a>
@@ -40,5 +40,5 @@
   {% else %}
   <p class="empty-state">Read Later list is empty.</p>
   {% endif %}
-</main>
+</article>
 {% endblock %}

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Fitness — {{ viewed_date.strftime('%a %b %-d') }}{% endblock %}
-{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/fitness.css') }}?v={{ datetime.now().timestamp()|int }}">{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/fitness.css') }}?v={{ asset_v }}">{% endblock %}
 
 {% block content %}
-<main class="fitness">
+<article class="fitness">
   <header>
     <h1>
       Fitness
@@ -382,7 +382,7 @@
     </form>
   </section>
 
-</main>
+</article>
 
 {# ── Set-entry row templates (cloned by JS) ───────────────────────────────── #}
 

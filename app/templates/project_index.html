@@ -3,13 +3,13 @@
 {% block title %}Projects - jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/project.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/project.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% set area = 'project' %}
 
 {% block content %}
-<main class="project">
+<article class="project">
   <header>
     <h1>Projects</h1>
   </header>
@@ -74,5 +74,5 @@
       <button type="submit">Add Project</button>
     </form>
   </section>
-</main>
+</article>
 {% endblock %}

@@ -204,7 +204,7 @@
              data-todo-id="{{ todo.todoID }}"
              {% if todo.completed %}checked{% endif %}
              aria-label="{{ todo.title }}">
-      <span class="todo-title">{{ todo.title }}</span>
+      <span class="todo-title">{{ todo.title | markdown_inline }}</span>
     </label>
     <button type="submit" class="todo-toggle-btn">Toggle</button>
   </form>

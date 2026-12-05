@@ -3,11 +3,11 @@
 {% block title %}Media — jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/media.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/media.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% block content %}
-<main class="media">
+<article class="media">
   <header class="media-header">
     <h1>Media</h1>
     <a href="{{ url_for('media.settings', username=username) }}">Tools</a>
@@ -157,7 +157,7 @@
   {% if ns.total == 0 %}
   <p class="empty-state">No media tracked yet. Add something above.</p>
   {% endif %}
-</main>
+</article>
 {% endblock %}
 
 {% block js %}

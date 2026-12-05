@@ -3,13 +3,13 @@
 {% block title %}Mood Settings - Journal - jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/journal.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/journal.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% set area = 'journal' %}
 
 {% block content %}
-<main class="journal journal-mood-settings">
+<article class="journal journal-mood-settings">
   <header>
     <h1>Mood Settings</h1>
     <a href="{{ url_for('journal.index', username=username) }}">&larr; Back to Journal</a>
@@ -97,5 +97,5 @@
       <button type="submit">Add Value</button>
     </form>
   </section>
-</main>
+</article>
 {% endblock %}

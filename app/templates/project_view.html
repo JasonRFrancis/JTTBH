@@ -3,13 +3,13 @@
 {% block title %}{{ project.name }} - Projects - jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/project.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/project.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% set area = 'project' %}
 
 {% block content %}
-<main class="project project-view">
+<article class="project project-view">
   <header class="project-header">
     <nav class="breadcrumb">
       <a href="{{ url_for('project.index', username=username) }}">Projects</a>
@@ -200,5 +200,5 @@
       </form>
     </details>
   </section>
-</main>
+</article>
 {% endblock %}

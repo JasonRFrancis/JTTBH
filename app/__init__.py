@@ -76,6 +76,9 @@ def create_app(config_object=None):
         has_perm=_has_perm,
         has_write_perm=_has_write_perm,
         bitand=lambda a, b: int(a or 0) & b,
+        # Cache-buster for ?v= on CSS/JS: changes on each deploy (restart),
+        # so browsers can cache assets between deploys.
+        asset_v=int(datetime.now().timestamp()),
     )
 
     # ------------------------------------------------------------------
