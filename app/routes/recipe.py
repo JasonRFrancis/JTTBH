@@ -14,6 +14,7 @@ from flask import (
 from app.models.meal_model import FoodModel, recipe_nutrition
 from app.models.recipe_model import RecipeModel
 from app.services.off_client import to_grams
+from app.services.url_guard import safe_get
 from app.services.decorators import (
     PERM_RECIPE,
     login_required,
@@ -465,7 +466,7 @@ def _float_or_none(v) -> float | None:
 
 def _extract_recipe(url: str) -> dict:
     headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'}
-    r = requests.get(url, headers=headers, timeout=15, allow_redirects=True)
+    r = safe_get(url, headers=headers, timeout=15)
     r.raise_for_status()
     soup = BeautifulSoup(r.content, 'html.parser')
 

@@ -30,9 +30,9 @@ POST /<username>/study/subscription/<subscription_id>/schedule/clear/post/<sourc
 """
 
 import calendar as cal_module
-import json
 from datetime import date, datetime, time, timedelta
 
+from jinja2.utils import htmlsafe_json_dumps
 from flask import (
     Blueprint,
     flash,
@@ -304,7 +304,7 @@ def subscription_edit(username: str, subscription_id: str):
 
     today_str   = today_for_tz(session.get('timezone', 'UTC')).isoformat()
 
-    all_sources_json = json.dumps({
+    all_sources_json = htmlsafe_json_dumps({
         'sources': [
             {
                 'sourceID':  s['sourceID'],

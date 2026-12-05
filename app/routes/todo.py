@@ -759,6 +759,7 @@ def shared_member_remove(username: str, list_id: str):
 @todo_bp.route('/shared/invite/accept/post/<list_id>', methods=['POST'])
 @login_required
 @permission_required_read(PERM_TODO)
+@permission_required_write(PERM_TODO)
 def shared_invite_accept(username: str, list_id: str):
     user_id = session['user_id']
     show_in_todo = request.form.get('show_in_todo') == '1'
@@ -770,6 +771,7 @@ def shared_invite_accept(username: str, list_id: str):
 @todo_bp.route('/shared/invite/decline/post/<list_id>', methods=['POST'])
 @login_required
 @permission_required_read(PERM_TODO)
+@permission_required_write(PERM_TODO)
 def shared_invite_decline(username: str, list_id: str):
     user_id = session['user_id']
     SharedListModel.decline_invite(list_id, user_id)
@@ -784,6 +786,7 @@ def shared_invite_decline(username: str, list_id: str):
 @todo_bp.route('/shared/pin/post/<list_id>', methods=['POST'])
 @login_required
 @permission_required_read(PERM_TODO)
+@permission_required_write(PERM_TODO)
 def shared_pin(username: str, list_id: str):
     user_id = session['user_id']
     SharedListModel.toggle_show_in_todo(list_id, user_id)
@@ -793,6 +796,7 @@ def shared_pin(username: str, list_id: str):
 @todo_bp.route('/shared/leave/post/<list_id>', methods=['POST'])
 @login_required
 @permission_required_read(PERM_TODO)
+@permission_required_write(PERM_TODO)
 def shared_leave(username: str, list_id: str):
     user_id = session['user_id']
     if SharedListModel.is_owner(list_id, user_id):

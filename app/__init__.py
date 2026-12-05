@@ -125,7 +125,12 @@ def create_app(config_object=None):
         icon = db_manager.execute_one('SELECT svg FROM svg WHERE imageID = %s', (image_id,))
         if icon is None:
             abort(404)
-        return icon['svg'], 200, {'Content-Type': 'image/svg+xml'}
+        # Admin-authored SVG is served same-origin: forbid scripts so an SVG
+        # opened directly in the tab cannot run code against the session.
+        return icon['svg'], 200, {
+            'Content-Type': 'image/svg+xml',
+            'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+        }
 
     return app
 
@@ -215,6 +220,9 @@ def _load_config(app: Flask, config_object=None) -> None:
     if env == 'production':
         from config.prod import ProductionConfig  # noqa: PLC0415
         app.config.from_object(ProductionConfig)
+        if not app.config.get('SECRET_KEY'):
+            # Fail loud: an empty key would leave sessions unsigned or broken.
+            raise RuntimeError('SECRET_KEY must be set in production.')
     else:
         from config.dev import DevelopmentConfig  # noqa: PLC0415
         app.config.from_object(DevelopmentConfig)
@@ -318,7 +326,7 @@ def _record_system_error(app, error, tb: str) -> None:
             http_method=request.method,
             http_status=500,
             stack_trace=tb,
-            request_data=str(request.args.to_dict() or request.form.to_dict() or {}),
+            request_data=str(_redact(request.args.to_dict() or request.form.to_dict() or {})),
             user_agent=request.user_agent.string[:512] if request.user_agent.string else None,
             ip=request.remote_addr,
             created_by=session.get('user_id'),
@@ -366,8 +374,8 @@ def _register_request_hooks(app: Flask) -> None:
                     session.get('user_id'),
                     session.get('username'),
                     request.path,
-                    str(request.args.to_dict()) if request.args else None,
-                    str(request.form.to_dict()) if request.method == 'POST' and request.form else None,
+                    str(_redact(request.args.to_dict())) if request.args else None,
+                    str(_redact(request.form.to_dict())) if request.method == 'POST' and request.form else None,
                     request.remote_addr,
                     request.user_agent.string[:512] if request.user_agent.string else None,
                 ),
@@ -378,3 +386,25 @@ def _register_request_hooks(app: Flask) -> None:
             )
 
         return response
+
+    @app.after_request
+    def security_headers(response):
+        """Baseline headers that change no behaviour the app relies on."""
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        return response
+
+
+# Form and query fields whose values are credentials. The bookmarklet posts
+# its token as a form field and /auth/agent-login accepts ?token=, so without
+# this the request log would store working secrets in plain text.
+_SECRET_FIELDS = ('token', 'key', 'secret', 'password')
+
+
+def _redact(fields: dict) -> dict:
+    """Return *fields* with credential-looking values replaced."""
+    return {
+        k: '[redacted]' if any(s in k.lower() for s in _SECRET_FIELDS) else v
+        for k, v in fields.items()
+    }

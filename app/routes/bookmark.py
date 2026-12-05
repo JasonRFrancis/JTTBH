@@ -1101,7 +1101,7 @@ def api_create(username: str):
         return jsonify({'status': 'error', 'message': 'User not found'}), 404
 
     stored = _get_api_token(user['userID'])
-    if not stored or stored != token:
+    if not stored or not secrets.compare_digest(stored, token):
         return jsonify({'status': 'error', 'message': 'Invalid token'}), 401
 
     url = _clean_url(request.form.get('url', ''))
@@ -1138,7 +1138,7 @@ def api_create(username: str):
 @bookmark_bp.route('/import/post', methods=['POST'])
 def bookmark_import(username: str):
     expected_key = current_app.config.get('IMPORT_API_KEY', '')
-    if not expected_key or request.headers.get('X-Api-Key', '') != expected_key:
+    if not expected_key or not secrets.compare_digest(request.headers.get('X-Api-Key', ''), expected_key):
         return jsonify({'error': 'Unauthorized'}), 401
 
     user = db_manager.execute_one(
