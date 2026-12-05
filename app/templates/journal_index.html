@@ -4,13 +4,13 @@
 {% block title %}Journal - jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/journal.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/journal.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% set area = 'journal' %}
 
 {% block content %}
-<main class="journal">
+<article class="journal">
   <header class="journal-header">
     <h1>Journal</h1>
     <time datetime="{{ entry_date }}">{{ entry_date }}</time>
@@ -112,5 +112,5 @@
     <a href="{{ url_for('journal.questions', username=username) }}">Manage Questions</a>
     <a href="{{ url_for('journal.mood_settings', username=username) }}">Mood Settings</a>
   </footer>
-</main>
+</article>
 {% endblock %}

@@ -3,11 +3,11 @@
 {% block title %}Bookmark Tools{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% block content %}
-<main class="bookmark">
+<article class="bookmark">
   <header class="bookmark-header">
     <h1>Bookmark Tools</h1>
     <nav>
@@ -63,5 +63,5 @@
     <p>Returns <code>{"status": "ok", "bookmarkID": "..."}</code></p>
   </section>
 
-</main>
+</article>
 {% endblock %}

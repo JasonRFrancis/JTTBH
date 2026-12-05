@@ -3,13 +3,13 @@
 {% block title %}{{ section_title or 'Recommendations' }} - {{ username }} - jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/recommendation.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/recommendation.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% set area = 'recommendation' %}
 
 {% block content %}
-<main class="recommendation">
+<article class="recommendation">
   <header>
     <h1>{{ username }}'s Recommendations</h1>
     <nav>
@@ -21,5 +21,5 @@
   <article class="recommendation-body">
     {% if html %}{{ html }}{% else %}<p>Nothing here yet.</p>{% endif %}
   </article>
-</main>
+</article>
 {% endblock %}

@@ -5,8 +5,10 @@
  *
  * Features
  * --------
- * - Flash message auto-dismiss (5 s fade-out then remove).
- * - CSRF helper (get form data including hidden fields).
+ * - showMessage(): add a flash message from feature JS.
+ * - Form helpers (get form data including hidden fields).
+ *
+ * Flash messages fade out with a CSS animation (base.css), not JS.
  *
  * Progressive enhancement only: all functionality is additive.
  * The page works fully without JS.
@@ -15,58 +17,11 @@
 'use strict';
 
 /* ------------------------------------------------------------------ */
-/* Flash message auto-dismiss                                          */
-/* ------------------------------------------------------------------ */
-
-(function initFlashDismiss() {
-  const FADE_DELAY  = 5000;  // ms before fade starts
-  const FADE_DURATION = 400; // ms for the CSS transition
-
-  /**
-   * Schedule auto-dismissal for a single flash message element.
-   * @param {HTMLElement} el
-   */
-  function scheduleMessageDismiss(el) {
-    setTimeout(function () {
-      el.style.transition = 'opacity ' + FADE_DURATION + 'ms ease';
-      el.style.opacity = '0';
-      setTimeout(function () {
-        if (el.parentNode) {
-          el.parentNode.removeChild(el);
-        }
-      }, FADE_DURATION);
-    }, FADE_DELAY);
-  }
-
-  // Process messages already in the DOM on page load
-  var messages = document.querySelectorAll('.message');
-  messages.forEach(scheduleMessageDismiss);
-
-  // Watch for dynamically inserted messages (e.g. from fetch responses)
-  var container = document.querySelector('.messages');
-  if (container && typeof MutationObserver !== 'undefined') {
-    var observer = new MutationObserver(function (mutations) {
-      mutations.forEach(function (mutation) {
-        mutation.addedNodes.forEach(function (node) {
-          if (node.nodeType === Node.ELEMENT_NODE &&
-              node.classList.contains('message')) {
-            scheduleMessageDismiss(node);
-          }
-        });
-      });
-    });
-    observer.observe(container, { childList: true });
-  }
-}());
-
-
-/* ------------------------------------------------------------------ */
 /* Flash message insert helper                                         */
 /* ------------------------------------------------------------------ */
 
 /**
- * Programmatically insert a flash-style message into the .messages
- * section.  Creates the section if it does not exist.
+ * Insert a flash message into <flash-messages>, creating it if absent.
  *
  * @param {string} text     – Message text to display.
  * @param {string} category – 'success' | 'error' | 'warning' | 'message'
@@ -74,11 +29,10 @@
 function showMessage(text, category) {
   category = category || 'message';
 
-  var container = document.querySelector('.messages');
+  var container = document.querySelector('flash-messages');
 
   if (!container) {
-    container = document.createElement('section');
-    container.className = 'messages';
+    container = document.createElement('flash-messages');
     container.setAttribute('aria-live', 'polite');
     container.setAttribute('aria-label', 'Notifications');
 
@@ -92,7 +46,7 @@ function showMessage(text, category) {
   }
 
   var el = document.createElement('p');
-  el.className = 'message message--' + category;
+  el.dataset.kind = category;
   el.setAttribute('role', 'alert');
   el.textContent = text;
 

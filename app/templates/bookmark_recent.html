@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Recent Bookmarks{% endblock %}
-{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ datetime.now().timestamp()|int }}">{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ asset_v }}">{% endblock %}
 
 {% block content %}
-<main class="bookmark">
+<article class="bookmark">
   <header class="bm-header">
     <h1>Recent</h1>
     <nav class="bm-nav">
@@ -39,5 +39,5 @@
   {% else %}
   <p class="bm-empty">Nothing saved in the last 24 hours.</p>
   {% endfor %}
-</main>
+</article>
 {% endblock %}

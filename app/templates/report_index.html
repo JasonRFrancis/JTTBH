@@ -3,7 +3,7 @@
 {% block title %}My Reports{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% block content %}

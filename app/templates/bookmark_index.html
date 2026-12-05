@@ -2,10 +2,10 @@
 
 {% block title %}Bookmarks{% endblock %}
 
-{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ datetime.now().timestamp()|int }}">{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ asset_v }}">{% endblock %}
 
 {% block content %}
-<main class="bookmark">
+<article class="bookmark">
   <header class="bm-header">
     <h1>Bookmarks</h1>
     <nav class="bm-nav">
@@ -252,7 +252,7 @@
   {% else %}
   <p class="bm-empty-state">No bookmarks yet. Add your first one above.</p>
   {% endif %}
-</main>
+</article>
 {% endblock %}
 
 {% block js %}<script src="{{ url_for('static', filename='js/bookmark.js') }}" defer></script>{% endblock %}

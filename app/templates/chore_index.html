@@ -5,7 +5,7 @@
 {% set area = 'chore' %}
 
 {% block content %}
-<main class="chore">
+<article class="chore">
   <header class="chore-header">
     <h1>Chores</h1>
     <time datetime="{{ today.isoformat() }}">{{ day_name }}, {{ today.strftime('%B %-d') }}</time>
@@ -71,5 +71,5 @@
   {% endif %}
 
   {% endif %}
-</main>
+</article>
 {% endblock %}

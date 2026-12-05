@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Workout Log — Fitness{% endblock %}
-{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/fitness.css') }}?v={{ datetime.now().timestamp()|int }}">{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/fitness.css') }}?v={{ asset_v }}">{% endblock %}
 
 {% block content %}
-<main class="fitness fitness-log-view">
+<article class="fitness fitness-log-view">
   <header>
     <h1>Workout Log</h1>
     <nav aria-label="Fitness navigation">
@@ -81,5 +81,5 @@
   </section>
   {% endif %}
 
-</main>
+</article>
 {% endblock %}

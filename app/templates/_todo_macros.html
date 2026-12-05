@@ -27,7 +27,7 @@
           data-raw="{{ item.title | e }}"
           contenteditable="false"
           aria-label="Todo: {{ item.title }}">
-      {{- item.title -}}
+      {{- item.title | markdown_inline -}}
     </span>
 
     {# --- Detail / options menu ---------------------------------------- #}
@@ -41,7 +41,7 @@
         {# Content (Markdown, server-rendered on initial load) #}
         {% if item.content %}
         <div class="todo-item__content">
-          {{ item.content }}
+          {{ item.content | markdown_safe }}
         </div>
         {% endif %}
 
@@ -156,7 +156,7 @@
           data-raw="{{ item.title | e }}"
           contenteditable="false"
           aria-label="Item: {{ item.title }}">
-      {{- item.title -}}
+      {{- item.title | markdown_inline -}}
     </span>
 
     <details class="todo-item__details">
@@ -186,7 +186,7 @@
   <span class="todo-item__title"
         data-raw="{{ item.title | e }}"
         aria-label="Item: {{ item.title }}">
-    {{- item.title -}}
+    {{- item.title | markdown_inline -}}
   </span>
 
 </todo-item>
@@ -204,7 +204,7 @@
              data-todo-id="{{ todo.todoID }}"
              {% if todo.completed %}checked{% endif %}
              aria-label="{{ todo.title }}">
-      <span class="todo-title">{{ todo.title }}</span>
+      <span class="todo-title">{{ todo.title | markdown_inline }}</span>
     </label>
     <button type="submit" class="todo-toggle-btn">Toggle</button>
   </form>

@@ -16,7 +16,6 @@ POST /<username>/media/steam/sync/post
 """
 
 import xml.etree.ElementTree as ET
-import urllib.request
 from collections import defaultdict
 from datetime import datetime, date
 
@@ -36,6 +35,7 @@ from app.models.media_model import (
 )
 import app.services.tmdb as tmdb
 import app.services.steam as steam
+from app.services.url_guard import safe_get
 
 media_bp = Blueprint('media', __name__)
 
@@ -123,8 +123,7 @@ def _fetch_podcast_meta(feed_url: str) -> dict:
     if not feed_url or not feed_url.startswith('http'):
         return {}
     try:
-        with urllib.request.urlopen(feed_url, timeout=10) as r:
-            xml_bytes = r.read()
+        xml_bytes = safe_get(feed_url, timeout=10).content
     except Exception:
         return {}
     try:
@@ -162,8 +161,7 @@ def _sync_podcast(media_item: dict, user_id: str):
     if not feed_url or not feed_url.startswith('http'):
         return
     try:
-        with urllib.request.urlopen(feed_url, timeout=10) as r:
-            xml_bytes = r.read()
+        xml_bytes = safe_get(feed_url, timeout=10).content
     except Exception:
         return
     try:

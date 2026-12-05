@@ -3,11 +3,11 @@
 {% block title %}{{ item.title }} — Media — jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/media.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/media.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% block content %}
-<main class="media media-detail">
+<article class="media media-detail">
   <header class="media-header">
     <a href="{{ url_for('media.index', username=username) }}">&larr; Media</a>
     <h1>{{ item.title }}</h1>
@@ -136,5 +136,5 @@
 
   </section>
   {% endif %}
-</main>
+</article>
 {% endblock %}

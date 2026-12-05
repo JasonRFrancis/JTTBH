@@ -1,3 +1,4 @@
+from jinja2.utils import htmlsafe_json_dumps
 from flask import (
     Blueprint, render_template, request, session,
     redirect, url_for, flash, jsonify,
@@ -86,9 +87,7 @@ def edit(username: str, scripture_id: str):
 def review(username: str):
     user_id = session['user_id']
     due = ScriptureModel.get_due_reviews(user_id)
-
-    import json
-    cards_json = json.dumps([
+    cards_json = htmlsafe_json_dumps([
         {
             'scriptureID': r['scriptureID'],
             'mode':        r['mode'],

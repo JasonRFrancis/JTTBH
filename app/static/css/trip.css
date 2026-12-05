@@ -130,13 +130,13 @@ body.trip-shared {
 
   /* Flash messages float over the page: after a save the redirect jumps to the
      event, so a message at the top would be off screen. Successes fade out. */
-  messages { position: fixed; z-index: 10; left: 50%; bottom: 1.5rem; transform: translateX(-50%); width: max-content; max-width: calc(100% - 2rem); }
-  .message { margin: .4em 0; padding: .6em 1.2em; border-radius: 999px; background: var(--trip-ink); color: #fff; box-shadow: 0 6px 18px rgba(58, 46, 40, .25); }
-  .message--success { background: #5f7d4f; animation: trip-toast 5s forwards; }
-  .message--success::before { content: '✓ '; }
-  .message--error { background: #b02a1a; }
+  flash-messages { position: fixed; z-index: 10; left: 50%; bottom: 1.5rem; transform: translateX(-50%); width: max-content; max-width: calc(100% - 2rem); }
+  flash-messages p { margin: .4em 0; padding: .6em 1.2em; border-radius: 999px; background: var(--trip-ink); color: #fff; box-shadow: 0 6px 18px rgba(58, 46, 40, .25); }
+  flash-messages [data-kind="success"] { background: #5f7d4f; animation: trip-toast 5s forwards; }
+  flash-messages [data-kind="success"]::before { content: '✓ '; }
+  flash-messages [data-kind="error"] { background: #b02a1a; }
   @keyframes trip-toast { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
-  @media (prefers-reduced-motion: reduce) { .message--success { animation-timing-function: steps(1, end); } }
+  @media (prefers-reduced-motion: reduce) { flash-messages [data-kind="success"] { animation-timing-function: steps(1, end); } }
 
   button { background-color: var(--trip-accent); border-color: transparent; padding: .45rem 1.1rem .4rem; }
   button:hover { background-color: var(--trip-accent-ink); }

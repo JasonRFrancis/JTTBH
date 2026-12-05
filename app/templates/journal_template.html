@@ -4,13 +4,13 @@
 {% block title %}Journal Template - jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/journal.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/journal.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% set area = 'journal' %}
 
 {% block content %}
-<main class="journal journal-template">
+<article class="journal journal-template">
   <header>
     <h1>Journal Template</h1>
     <a href="{{ url_for('journal.index', username=username) }}">&larr; Back to Journal</a>
@@ -40,5 +40,5 @@ Energy [low|ok|high]       pick one</pre>
     {{ journal_fields(fields, disabled=true) }}
   </section>
   {% endif %}
-</main>
+</article>
 {% endblock %}

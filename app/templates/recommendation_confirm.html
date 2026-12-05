@@ -3,13 +3,13 @@
 {% block title %}Confirm Links - jttbh{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/recommendation.css') }}?v={{ datetime.now().timestamp()|int }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/recommendation.css') }}?v={{ asset_v }}">
 {% endblock %}
 
 {% set area = 'recommendation' %}
 
 {% block content %}
-<main class="recommendation">
+<article class="recommendation">
   <header>
     <h1>Renamed headings</h1>
     <a href="{{ url_for('recommendation.edit', username=username) }}">&larr; Back without saving</a>
@@ -25,5 +25,5 @@
     {% endfor %}
     <button type="submit">Save</button>
   </form>
-</main>
+</article>
 {% endblock %}

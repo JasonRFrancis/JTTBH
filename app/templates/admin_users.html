@@ -101,58 +101,31 @@
           </ul>
         </td>
         <td>
-          <button type="button"
-                  class="btn btn--sm btn--secondary"
-                  aria-expanded="false"
-                  aria-controls="perm-form-{{ user.userID }}"
-                  onclick="togglePermForm('{{ user.userID }}')">
-            Edit Permissions
-          </button>
+          <details>
+            <summary>Edit permissions</summary>
+            <form method="post"
+                  action="{{ url_for('admin.update_permissions', username=username, user_id=user.userID) }}">
+              {% for kind in ('read', 'write') %}
+              {% set current = (user['perm_' ~ kind] | int) if user['perm_' ~ kind] else 0 %}
+              <fieldset>
+                <legend>{{ kind | capitalize }} permissions for {{ user.username }}</legend>
+                {% for bit, label in perm_labels %}
+                <label>
+                  <input type="checkbox" name="perm_{{ kind }}" value="{{ bit }}"
+                         {% if bitand(current, bit) %}checked{% endif %}>
+                  {{ label }}
+                </label>
+                {% endfor %}
+              </fieldset>
+              {% endfor %}
+              <button type="submit">Save permissions</button>
+            </form>
+          </details>
           <form method="post"
                 action="{{ url_for('admin.reject_user', username=username, user_id=user.userID) }}"
                 class="inline-form"
                 onsubmit="return confirm('Revoke access for {{ user.username }}?')">
             <button type="submit" class="btn btn--danger btn--sm">Revoke</button>
-          </form>
-        </td>
-      </tr>
-      <tr id="perm-form-{{ user.userID }}" class="perm-form-row">
-        <td colspan="6">
-          <form method="post"
-                action="{{ url_for('admin.update_permissions', username=username, user_id=user.userID) }}"
-                class="perm-form">
-            <fieldset>
-              <legend>Read permissions for {{ user.username }}</legend>
-              {% set current_read = (user.perm_read | int) if user.perm_read else 0 %}
-              {% set read_bits = namespace(value=0) %}
-              {% for bit, label in perm_labels %}
-              <label class="perm-check">
-                <input type="checkbox"
-                       name="read_bit_{{ bit }}"
-                       value="{{ bit }}"
-                       data-perm-type="read"
-                       {% if bitand(current_read, bit) %}checked{% endif %}>
-                {{ label }}
-              </label>
-              {% endfor %}
-              <input type="hidden" name="perm_read" id="perm_read_{{ user.userID }}" value="{{ current_read }}">
-            </fieldset>
-            <fieldset>
-              <legend>Write permissions for {{ user.username }}</legend>
-              {% set current_write = (user.perm_write | int) if user.perm_write else 0 %}
-              {% for bit, label in perm_labels %}
-              <label class="perm-check">
-                <input type="checkbox"
-                       name="write_bit_{{ bit }}"
-                       value="{{ bit }}"
-                       data-perm-type="write"
-                       {% if bitand(current_write, bit) %}checked{% endif %}>
-                {{ label }}
-              </label>
-              {% endfor %}
-              <input type="hidden" name="perm_write" id="perm_write_{{ user.userID }}" value="{{ current_write }}">
-            </fieldset>
-            <button type="submit" class="btn btn--primary">Save Permissions</button>
           </form>
         </td>
       </tr>
@@ -200,47 +173,4 @@
 {% if not users %}
 <p>No users found.</p>
 {% endif %}
-{% endblock %}
-
-{% block js %}
-<script>
-/**
- * Toggle permission edit form row visibility.
- * @param {string} userId
- */
-// Hide all perm-form rows on init; they're visible without JS
-document.querySelectorAll('.perm-form-row').forEach(function (r) { r.hidden = true; });
-
-function togglePermForm(userId) {
-  const row = document.getElementById('perm-form-' + userId);
-  if (!row) return;
-  const isHidden = row.hidden;
-  row.hidden = !isHidden;
-
-  // Update aria-expanded on the trigger button
-  const btn = row.previousElementSibling.querySelector('[aria-controls="perm-form-' + userId + '"]');
-  if (btn) btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
-}
-
-/**
- * When checkboxes change, recompute the hidden perm integer fields.
- */
-document.addEventListener('change', function (e) {
-  const cb = e.target;
-  if (!cb.matches('input[type="checkbox"][data-perm-type]')) return;
-
-  const form      = cb.closest('form');
-  const permType  = cb.dataset.permType;  // 'read' or 'write'
-  const userId    = form.closest('tr').id.replace('perm-form-', '');
-  const hiddenId  = permType + '_' + userId;  // wait – see note below
-
-  // Collect all checked bits of this type within the form
-  let total = 0;
-  form.querySelectorAll('input[type="checkbox"][data-perm-type="' + permType + '"]:checked')
-      .forEach(function (box) { total += parseInt(box.value, 10); });
-
-  const hidden = form.querySelector('input[name="perm_' + permType + '"]');
-  if (hidden) hidden.value = total;
-});
-</script>
 {% endblock %}
