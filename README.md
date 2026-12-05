@@ -20,7 +20,6 @@ A personal productivity platform built with Python Flask and MySQL that brings t
 - **Settings** - User preferences with insert-only storage
 
 ### Features Requiring External API Setup
-- **Triage** - Gmail and Calendar integration for inbox processing (requires Google OAuth scopes)
 - **Appointments** - Calendly-style appointment scheduling with public booking page (requires email integration)
 
 See `/claude/RESULTS.md` for implementation details and known issues.
@@ -46,7 +45,7 @@ See `/claude/RESULTS.md` for implementation details and known issues.
 ### Prerequisites
 - Python 3.10 or higher
 - MySQL 9.0 or higher
-- Google OAuth credentials (for authentication and triage features)
+- Google OAuth credentials (for sign-in)
 
 ### Initial Setup
 
@@ -166,8 +165,6 @@ Before deploying to production:
    - `openid` - User authentication
    - `email` - User email
    - `profile` - User name
-   - `https://www.googleapis.com/auth/gmail.readonly` - For triage (optional)
-   - `https://www.googleapis.com/auth/calendar.readonly` - For triage (optional)
 
 3. **Environment variables**
    ```bash
@@ -176,7 +173,7 @@ Before deploying to production:
    GOOGLE_REDIRECT_URI=https://jttbh.com/auth/oauth2callback
    ```
 
-**Note**: Gmail/Calendar scopes require Google OAuth verification which can take 2-4 weeks. Basic authentication works without these scopes.
+**Note**: The site requests sign-in scopes only. Gmail and Calendar are read by the local agent on the Mac mini, in its own Google Cloud project.
 
 ## Project Structure
 
@@ -190,13 +187,13 @@ jttbh/
 │   │   ├── user.py              # User model (exception: uses UPDATE)
 │   │   ├── todo.py, habit.py, project.py, bookmark.py, book.py
 │   │   ├── fitness.py, appointment.py, podcast.py, chore.py
-│   │   ├── journal.py, triage.py, vacation.py, household.py
+│   │   ├── journal.py, vacation.py, household.py
 │   │   └── user_preference.py
 │   ├── routes/                  # Flask blueprints (17 files)
 │   │   ├── main.py, auth.py, admin.py, settings.py
 │   │   ├── todo.py, habit.py, project.py, bookmark.py, book.py
 │   │   ├── fitness.py, appointment.py, podcast.py, chore.py
-│   │   ├── journal.py, triage.py, vacation.py
+│   │   ├── journal.py, vacation.py
 │   │   └── test.py              # Admin pytest runner
 │   ├── services/                # Core utilities
 │   │   ├── database.py          # PyMySQL connection manager
@@ -244,7 +241,7 @@ Granular permissions using bitvectors:
 | 4   | 16    | Todo        | Todo lists                |
 | 5   | 32    | Habit       | Habit tracking            |
 | 6   | 64    | Project     | Project management        |
-| 7   | 128   | Triage      | Email/Calendar triage     |
+| 7   | 128   | Triage      | Removed (bit reserved)    |
 | 8   | 256   | Bookmark    | Bookmark management       |
 | 9   | 512   | Fitness     | Workout tracking          |
 | 10  | 1024  | Chore       | Household chore tracking  |
@@ -302,7 +299,6 @@ See `/claude/RESULTS.md` for complete implementation status.
 - Admin user approval workflow, User preferences/settings
 
 ### Requires External Credentials
-- **Triage** - Scaffolded; requires Google Gmail/Calendar API scopes
 - **Appointments** - Scaffolded; requires SMTP email configuration
 
 ### Not Implemented

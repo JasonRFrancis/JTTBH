@@ -24,7 +24,6 @@
     {% endif %}{% if has_perm(16) %}<li><label for="menuCheckbox">{% if area == 'todo' %}<b>To-do</b>{% else %}<a href="{{ url_for('todo.index', username=session.username) }}">To-do</a>{% endif %}</label></li>
     {% endif %}{% if has_perm(32) %}<li><label for="menuCheckbox">{% if area == 'habit' %}<b>Habits</b>{% else %}<a href="{{ url_for('habit.index', username=session.username) }}">Habits</a>{% endif %}</label></li>
     {% endif %}{% if has_perm(64) %}<li><label for="menuCheckbox">{% if area == 'project' %}<b>Projects</b>{% else %}<a href="{{ url_for('project.index', username=session.username) }}">Projects</a>{% endif %}</label></li>
-    {% endif %}{% if has_perm(128) %}<li><label for="menuCheckbox">{% if area == 'triage' %}<b>Triage</b>{% else %}<a href="{{ url_for('triage.index', username=session.username) }}">Triage</a>{% endif %}</label></li>
     {% endif %}{% if has_perm(256) %}<li><label for="menuCheckbox">{% if area == 'bookmark' %}<b>Bookmarks</b>{% else %}<a href="{{ url_for('bookmark.index', username=session.username) }}">Bookmarks</a>{% endif %}</label></li>
     {% endif %}{% if has_perm(512) %}<li><label for="menuCheckbox">{% if area == 'fitness' %}<b>Fitness</b>{% else %}<a href="{{ url_for('fitness.index', username=session.username) }}">Fitness</a>{% endif %}</label></li>
     {% endif %}{% if has_perm(1024) %}<li><label for="menuCheckbox">{% if area == 'chore' %}<b>Chores</b>{% else %}<a href="{{ url_for('chore.index', username=session.username) }}">Chores</a>{% endif %}</label></li>

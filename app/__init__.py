@@ -110,13 +110,13 @@ def create_app(config_object=None):
     def privacy():
         """Public privacy policy (linked from the Google OAuth consent screen)."""
         from flask import render_template  # noqa: PLC0415
-        return render_template('legal_privacy.html', contact=os.environ.get('CONTACT_EMAIL', ''))
+        return render_template('legal_privacy.html')
 
     @app.route('/terms')
     def terms():
         """Public terms of service (linked from the Google OAuth consent screen)."""
         from flask import render_template  # noqa: PLC0415
-        return render_template('legal_terms.html', contact=os.environ.get('CONTACT_EMAIL', ''))
+        return render_template('legal_terms.html')
 
     @app.route('/icon/<image_id>.svg')
     def icon_svg(image_id):
@@ -238,7 +238,6 @@ def _register_blueprints(app: Flask) -> None:
         ('app.routes.project',     'project_bp',     '/<username>/project'),
         ('app.routes.bookmark',    'bookmark_bp',    '/<username>/bookmark'),
         ('app.routes.fitness',     'fitness_bp',     '/<username>/fitness'),
-        ('app.routes.triage',      'triage_bp',      '/<username>/triage'),
         ('app.routes.vacation',    'vacation_bp',    '/<username>/vacation'),
         ('app.routes.appointment', 'appointment_bp', '/<username>/appointment'),
         ('app.routes.chore',       'chore_bp',       '/<username>/chore'),

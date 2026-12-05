@@ -14,7 +14,7 @@ GET  /pending-approval        – Inform new users their account is pending.
 OAuth flow
 ----------
 1. User clicks "Sign in with Google" -> redirected to Google's OAuth consent
-   page with scopes: openid, email, profile, gmail.readonly, calendar.readonly.
+   page with scopes: openid, email, profile (sign-in only; no tokens stored).
 2. Google redirects back to /auth/oauth2callback with an authorisation code.
 3. Exchange code for tokens; fetch user profile from Google.
 4. Look up user by google_id in the ``user`` table.
@@ -64,8 +64,6 @@ SCOPES = [
     'openid',
     'https://www.googleapis.com/auth/userinfo.email',
     'https://www.googleapis.com/auth/userinfo.profile',
-    'https://www.googleapis.com/auth/gmail.readonly',
-    'https://www.googleapis.com/auth/calendar.readonly',
 ]
 
 
@@ -213,13 +211,9 @@ def login():
 def google_login():
     """Start the Google OAuth 2.0 authorisation flow."""
     flow = _build_flow()
-    authorization_url, state = flow.authorization_url(
-        access_type='offline',
-        include_granted_scopes='true',
-        # 'consent' guarantees Google returns a refresh_token (needed for the
-        # Gmail/Calendar triage feature); 'select_account' keeps the picker.
-        prompt='consent select_account',
-    )
+    # Sign-in only: no offline access or stored tokens. Gmail/Calendar are read
+    # by the local agent on the Mac, never by this server.
+    authorization_url, state = flow.authorization_url(prompt='select_account')
     session['oauth_state'] = state
     return redirect(authorization_url)
 
@@ -298,32 +292,6 @@ def oauth2callback():
         return redirect(url_for('auth.login'))
 
     # approved
-    # Persist tokens so other services (gmail, calendar) can use them.
-    # Google only returns a refresh_token on a consent screen, so on a plain
-    # re-login it is None — never overwrite a stored one with NULL.
-    try:
-        if credentials.refresh_token:
-            db_manager.execute_update(
-                """
-                UPDATE `user`
-                SET access_token = %s, refresh_token = %s, token_expires = %s
-                WHERE userID = %s
-                """,
-                (credentials.token, credentials.refresh_token,
-                 credentials.expiry, user['userID']),
-            )
-        else:
-            db_manager.execute_update(
-                """
-                UPDATE `user`
-                SET access_token = %s, token_expires = %s
-                WHERE userID = %s
-                """,
-                (credentials.token, credentials.expiry, user['userID']),
-            )
-    except Exception as exc:
-        current_app.logger.warning('Failed to persist OAuth tokens: %s', exc)
-
     _set_session(user)
     return redirect(url_for('dashboard.index', username=user['username']))
 

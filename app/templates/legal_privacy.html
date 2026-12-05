@@ -20,8 +20,6 @@
       <ul>
         <li><strong>Your Google sign-in profile:</strong> your name, email address and Google account ID, used to create and identify your account.</li>
         <li><strong>What you enter:</strong> todos, habits, projects, bookmarks, journal entries, recipes, meals, trips and the other items you add to the site.</li>
-        <li><strong>Gmail (read-only):</strong> the sender, subject, date and short preview of recent messages, used to show your Triage page and your daily digest. The site cannot send, change or delete email.</li>
-        <li><strong>Google Calendar (read-only):</strong> upcoming event titles, times and locations, used for the same pages. The site cannot change your calendar.</li>
         <li><strong>Request logs:</strong> the pages you visit, form submissions, your IP address and browser type, kept to find bugs and keep the site secure.</li>
       </ul>
       <p>The site uses a session cookie to keep you signed in. It uses no advertising or analytics trackers.</p>
@@ -30,21 +28,15 @@
     <section>
       <h2>How Google user data is used</h2>
       <p>jttbh.com's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
-      <ul>
-        <li>Gmail and Calendar data is used only to show you your own Triage page and daily digest.</li>
-        <li>It is not sold, not transferred to anyone else, and not used for advertising.</li>
-        <li>It is not sent to any third-party AI service and is not used to train AI models. Digests are produced by a model running on hardware the site owner controls.</li>
-        <li>No person reads it unless you ask for help with your account, it is needed for security, or the law requires it.</li>
-        <li>Your Google access and refresh tokens are stored on the site's server so you don't have to sign in each time.</li>
-      </ul>
+      <p>The site asks Google only for your name, email address and account ID, to sign you in. It does not request access to your Gmail, Calendar, Drive or any other Google data, and it does not keep Google access tokens after you sign in. Your profile information is not sold, not shared, not used for advertising and not used to train AI models.</p>
     </section>
 
     <section>
       <h2>Services that process data</h2>
       <ul>
         <li><strong>Linode (Akamai)</strong> hosts the site and its database in the United States.</li>
-        <li><strong>Google</strong> provides sign-in, Gmail and Calendar access.</li>
-        <li><strong>Anthropic:</strong> if you click "Summarize" on a saved link, the text of that public web page is sent to Anthropic's API to write the summary. No Google data is ever included.</li>
+        <li><strong>Google</strong> provides sign-in.</li>
+        <li><strong>Anthropic:</strong> if you click "Summarize" on a saved link, the text of that public web page is sent to Anthropic's API to write the summary.</li>
       </ul>
       <p>Data is shared with no one else, except where required by law.</p>
     </section>
@@ -54,7 +46,7 @@
       <ul>
         <li>Ask for a copy of your data or for your account to be deleted, and it will be done within 30 days.</li>
         <li>Revoke the site's access to your Google account at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
-        <li>When an account is deleted, its data and stored Google tokens are removed from the database.</li>
+        <li>When an account is deleted, its data is removed from the database.</li>
       </ul>
     </section>
 
@@ -70,7 +62,7 @@
 
     <section>
       <h2>Changes and contact</h2>
-      <p>If this policy changes in a way that affects how your data is used, you will be told and asked to agree before the change applies to you. Questions or requests: {% if contact %}<a href="mailto:{{ contact }}">{{ contact }}</a>{% else %}use the Report a bug page after signing in{% endif %}.</p>
+      <p>If this policy changes in a way that affects how your data is used, you will be told and asked to agree before the change applies to you. Questions or requests: <a href="mailto:jason@jttbh.com">jason@jttbh.com</a>.</p>
       <p>See also the <a href="{{ url_for('terms') }}">Terms of Service</a>.</p>
     </section>
   </article>
