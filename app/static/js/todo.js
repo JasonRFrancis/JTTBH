@@ -10,7 +10,6 @@
  * --------
  * 1.  Constants & helpers
  * 2.  AJAX form submission with fallback
- * 3.  Markdown rendering (via marked.js CDN)
  * 4.  Inline title editing (click-to-edit, blur/enter to save)
  * 5.  Auto-submit new-todo form on Enter / blur with content
  * 6.  Auto-grow: add a blank slot when the last input is filled
@@ -96,45 +95,6 @@ function submitForm(form, onSuccess, onError) {
 
 
 /* =========================================================================
-   3. Markdown rendering
-   ========================================================================= */
-
-/**
- * Render Markdown in all .todo-item__title elements that have a
- * data-raw attribute (set in the template as the raw text value).
- *
- * Uses marked.js if available, otherwise leaves text as-is.
- * Sanitises output to block scripts and raw HTML (per spec).
- */
-function renderMarkdown() {
-  if (typeof marked === 'undefined') return;
-
-  // Configure marked: breaks = true, no HTML pass-through
-  marked.setOptions({
-    breaks: true,
-    gfm: true,
-    headerIds: false,
-    mangle: false,
-  });
-
-  document.querySelectorAll('.todo-item__title[data-raw]').forEach((el) => {
-    const raw = el.dataset.raw || el.textContent;
-    // Render then strip any remaining HTML tags for safety
-    const html = marked.parseInline(raw);
-    el.innerHTML = html;
-  });
-
-  // Also render content panels
-  document.querySelectorAll('.todo-item__content').forEach((el) => {
-    const raw = el.textContent.trim();
-    if (raw) {
-      el.innerHTML = marked.parse(raw);
-    }
-  });
-}
-
-
-/* =========================================================================
    4. Inline title editing
    ========================================================================= */
 
@@ -151,6 +111,8 @@ function initInlineEditing() {
 
     titleEl.addEventListener('dblclick', () => {
       if (titleEl.contentEditable === 'true') return; // already editing
+      // Edit the Markdown source, not the rendered text, so formatting survives.
+      titleEl.textContent = titleEl.dataset.raw || titleEl.textContent;
       titleEl.contentEditable = 'true';
       titleEl.focus();
 
@@ -178,10 +140,8 @@ function initInlineEditing() {
       if (titleInput) titleInput.value = newTitle;
 
       submitForm(updateForm, () => {
-        // Re-render markdown after save
-        titleEl.innerHTML = (typeof marked !== 'undefined')
-          ? marked.parseInline(newTitle)
-          : newTitle;
+        // Markdown is rendered by the server; show the source until next load.
+        titleEl.textContent = newTitle;
       });
     }, 300);
 
@@ -597,7 +557,6 @@ function initDetailPanels() {
  */
 function init() {
   const fns = [
-    renderMarkdown,
     initInlineEditing,
     initNewTodoForms,
     restoreNewTodoFocus,

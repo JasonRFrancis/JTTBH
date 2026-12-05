@@ -162,6 +162,22 @@ def _register_template_filters(app: Flask) -> None:
         def markdown_filter(text):
             return text or ''
 
+    @app.template_filter('markdown_safe')
+    def markdown_safe_filter(text):
+        """Markdown for text other people can write (shared lists): raw HTML
+        is escaped and only http/https/mailto links survive."""
+        from app.models.digest_model import render_safe  # noqa: PLC0415
+        return render_safe(text)
+
+    @app.template_filter('markdown_inline')
+    def markdown_inline_filter(text):
+        """``markdown_safe`` for a one-line title: no wrapping <p>."""
+        from app.models.digest_model import render_safe  # noqa: PLC0415
+        html = str(render_safe(text))
+        if html.startswith('<p>') and html.endswith('</p>') and html.count('<p>') == 1:
+            html = html[3:-4]
+        return Markup(html)
+
     @app.template_filter('format_day_short')
     def format_day_short(d):
         """Format a date as 'Mon 27'."""
