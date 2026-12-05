@@ -349,7 +349,24 @@ def users(username: str):
 @login_required
 @permission_required_read(PERM_ADMIN)
 def errors(username: str):
-    """Render the error log page — journalctl priority err and above."""
+    """
+    Render the error log page.
+
+    Every 500 is written to ``error_report`` with its stack trace, so the
+    recent ones are listed from there first: that works whatever user the
+    app runs as. The service log follows. It is not filtered by priority:
+    Python writes tracebacks to stderr, which journald files as info, so
+    ``-p err`` hid all of them.
+    """
+    recent_errors = db_manager.execute_query(
+        """
+        SELECT reportID, title, url, username, created, status, stack_trace
+        FROM error_report
+        WHERE type = 'system_error'
+        ORDER BY created DESC
+        LIMIT 50
+        """,
+    )
     error_log  = None
     error_msg  = None
 
@@ -358,13 +375,16 @@ def errors(username: str):
     else:
         try:
             r = subprocess.run(
-                ['journalctl', '-u', 'jttbh', '-p', 'err', '-n', '500', '--no-pager'],
+                ['journalctl', '-u', 'jttbh', '-n', '500', '--no-pager'],
                 capture_output=True, text=True, timeout=10,
             )
             if r.returncode == 0:
-                error_log = r.stdout or None
-                if not error_log:
-                    error_msg = 'No error-level log entries found.'
+                # journalctl prints "-- No entries --" with a warning on stderr
+                # when the app's user may not read the journal.
+                if r.stdout.strip() and r.stdout.strip() != '-- No entries --':
+                    error_log = r.stdout
+                else:
+                    error_msg = r.stderr.strip() or 'The service log is empty.'
             else:
                 error_msg = f'journalctl exited {r.returncode}: {r.stderr.strip()}'
         except FileNotFoundError:
@@ -376,6 +396,7 @@ def errors(username: str):
         'admin_errors.html',
         username=username,
         area='admin',
+        recent_errors=recent_errors,
         error_log=error_log,
         error_msg=error_msg,
     )

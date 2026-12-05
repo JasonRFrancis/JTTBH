@@ -284,3 +284,8 @@
 .perm-list { list-style: none; padding: 0; margin: 0; }
 .perm-list li { display: inline; margin: 0; }
 .perm-list li + li::before { content: ', '; }
+
+.error-list { list-style: none; padding: 0; }
+.error-list li { padding: 0.5rem 0; border-bottom: 1px solid var(--oc-gray-3); }
+.error-list summary { cursor: pointer; }
+.error-list code { margin: 0 0.5rem; }
