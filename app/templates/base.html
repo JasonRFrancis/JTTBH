@@ -52,6 +52,7 @@
   {% if session.get('user_id') %}
   <footer></footer>
   {% endif %}
+  <footer class="legal-links"><a href="{{ url_for('privacy') }}">Privacy</a> · <a href="{{ url_for('terms') }}">Terms</a></footer>
   <script>
     /* Permission constants available to feature JS */
     const PERM = {

@@ -106,6 +106,18 @@ def create_app(config_object=None):
         """Redirect bare root URL to the login page."""
         return redirect(url_for('auth.login'))
 
+    @app.route('/privacy')
+    def privacy():
+        """Public privacy policy (linked from the Google OAuth consent screen)."""
+        from flask import render_template  # noqa: PLC0415
+        return render_template('legal_privacy.html', contact=os.environ.get('CONTACT_EMAIL', ''))
+
+    @app.route('/terms')
+    def terms():
+        """Public terms of service (linked from the Google OAuth consent screen)."""
+        from flask import render_template  # noqa: PLC0415
+        return render_template('legal_terms.html', contact=os.environ.get('CONTACT_EMAIL', ''))
+
     @app.route('/icon/<image_id>.svg')
     def icon_svg(image_id):
         """Serve a shared icon's raw SVG markup. Static: no user/permission scoping."""
