@@ -1,0 +1,2 @@
+.digest-nav { display: flex; justify-content: space-between; gap: 1em; }
+.digest-body { overflow-wrap: anywhere; }

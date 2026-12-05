@@ -239,6 +239,7 @@ def _register_blueprints(app: Flask) -> None:
         ('app.routes.meal',        'meal_bp',        '/<username>/meal'),
         ('app.routes.recommendation', 'recommendation_bp', '/<username>/recommendation'),
         ('app.routes.trip',        'trip_bp',        '/<username>/trip'),
+        ('app.routes.digest',      'digest_bp',      '/<username>/digest'),
         ('app.routes.scripture',   'scripture_bp',   '/<username>/scripture'),
         ('app.routes.report',      'report_bp',      '/<username>/report'),
         ('app.routes.api',         'api_bp',         '/api/v1'),

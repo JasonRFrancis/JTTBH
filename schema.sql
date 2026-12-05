@@ -907,6 +907,27 @@ CREATE TABLE `recommendation` (
 
 
 --
+-- Table structure for table `digest`
+--
+
+DROP TABLE IF EXISTS `digest`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `digest` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `userID` varchar(36) NOT NULL,
+  `digest_date` date NOT NULL,
+  `title` varchar(255) DEFAULT NULL,
+  `body` mediumtext,
+  `created` datetime DEFAULT CURRENT_TIMESTAMP,
+  `created_by` varchar(36) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_digest_user_date` (`userID`,`digest_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+
+--
 -- Table structure for table `trip`
 --
 
@@ -1547,7 +1568,8 @@ INSERT INTO `user_permissionAccess` (access, name, resource, description, create
   (32768,'Recipe',  'recipe',  'Recipe tracker',          '2026-06-05 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c'),
   (131072,'Meal',   'meal',    'Meal / macro tracker',    '2026-10-01 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c'),
   (262144,'Recommendation','recommendation','Public recommendations document','2026-11-12 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c'),
-  (524288,'Trip',   'trip',    'Trip planner with shared preferences','2026-11-21 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c');
+  (524288,'Trip',   'trip',    'Trip planner with shared preferences','2026-11-21 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c'),
+  (1048576,'Digest','digest','Daily digest from the local agent','2026-12-05 00:00:00', '58ec8c11-e060-4367-93cf-91a6cc28db8c');
 /*!40000 ALTER TABLE `user_permissionAccess` ENABLE KEYS */;
 UNLOCK TABLES;
 

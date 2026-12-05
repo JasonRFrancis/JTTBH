@@ -31,6 +31,8 @@ GET  /api/v1/<username>/food/<barcode>
 GET  /api/v1/<username>/meals?date=YYYY-MM-DD
 POST /api/v1/<username>/meals
 POST /api/v1/<username>/meals/<meal_id>/items
+GET  /api/v1/<username>/digests?date=YYYY-MM-DD   (latest when date is omitted)
+POST /api/v1/<username>/digests   {date, title, body}  (same date again replaces it)
 
 Response envelope
 -----------------
@@ -47,7 +49,8 @@ from flask import Blueprint, Response, jsonify, request, g
 
 from app.services.api_auth import api_key_required
 from app.services.database import db_manager
-from app.services.decorators import PERM_TODO, PERM_BOOKMARK, PERM_RECIPE, PERM_PROJECT, PERM_FITNESS, PERM_MEAL
+from app.services.decorators import PERM_TODO, PERM_BOOKMARK, PERM_RECIPE, PERM_PROJECT, PERM_FITNESS, PERM_MEAL, PERM_DIGEST
+from app.models.digest_model import DigestModel
 from app.models.meal_model import FoodModel, MealModel
 from app.models.recipe_model import RecipeModel
 from app.models.todo_model import TodoModel
@@ -722,6 +725,61 @@ def delete_project_task(username, project_id, task_id):
     if not ProjectModel.delete_task(project_id, task_id, by=user_id):
         return _err('Task not found', 404)
     return _ok({'task_id': task_id, 'deleted': True})
+
+
+# ---------------------------------------------------------------------------
+# Digest (written nightly by the local agent)
+# ---------------------------------------------------------------------------
+
+@api_bp.route('/<username>/digests', methods=['GET'])
+@api_key_required
+def get_digest(username):
+    err = _require_read(PERM_DIGEST)
+    if err:
+        return err
+    user_id = _get_user_id(username)
+    if not user_id:
+        return _err('User not found', 404)
+
+    date_str = request.args.get('date')
+    if date_str:
+        try:
+            for_date = date.fromisoformat(date_str)
+        except ValueError:
+            return _err('Invalid date — use YYYY-MM-DD')
+    else:
+        for_date = DigestModel.latest_date(user_id)
+        if not for_date:
+            return _err('No digests yet', 404)
+
+    d = DigestModel.get(user_id, for_date)
+    if not d:
+        return _err('No digest for that date', 404)
+    return _ok({'date': for_date.isoformat(), 'title': d['title'], 'body': d['body']})
+
+
+@api_bp.route('/<username>/digests', methods=['POST'])
+@api_key_required
+def create_digest(username):
+    err = _require_write(PERM_DIGEST)
+    if err:
+        return err
+    user_id = _get_user_id(username)
+    if not user_id:
+        return _err('User not found', 404)
+
+    body = request.get_json(silent=True) or {}
+    try:
+        for_date = date.fromisoformat(body.get('date') or '')
+    except ValueError:
+        return _err('date is required — use YYYY-MM-DD')
+    title = (body.get('title') or '').strip()
+    text = (body.get('body') or '').strip()
+    if not title or not text:
+        return _err('title and body are required')
+
+    DigestModel.save(user_id, for_date, title[:255], text, user_id)
+    return _ok({'date': for_date.isoformat()}), 201
 
 
 # ---------------------------------------------------------------------------
