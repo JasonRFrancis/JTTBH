@@ -46,6 +46,7 @@ write = 32766
 """
 
 import json
+import re
 import os
 import platform
 import subprocess
@@ -349,7 +350,24 @@ def users(username: str):
 @login_required
 @permission_required_read(PERM_ADMIN)
 def errors(username: str):
-    """Render the error log page — journalctl priority err and above."""
+    """
+    Render the error log page.
+
+    Every 500 is written to ``error_report`` with its stack trace, so the
+    recent ones are listed from there first: that works whatever user the
+    app runs as. The service log follows. It is not filtered by priority:
+    Python writes tracebacks to stderr, which journald files as info, so
+    ``-p err`` hid all of them.
+    """
+    recent_errors = db_manager.execute_query(
+        """
+        SELECT reportID, title, url, username, created, status, stack_trace
+        FROM error_report
+        WHERE type = 'system_error'
+        ORDER BY created DESC
+        LIMIT 50
+        """,
+    )
     error_log  = None
     error_msg  = None
 
@@ -358,13 +376,16 @@ def errors(username: str):
     else:
         try:
             r = subprocess.run(
-                ['journalctl', '-u', 'jttbh', '-p', 'err', '-n', '500', '--no-pager'],
+                ['journalctl', '-u', 'jttbh', '-n', '500', '--no-pager'],
                 capture_output=True, text=True, timeout=10,
             )
             if r.returncode == 0:
-                error_log = r.stdout or None
-                if not error_log:
-                    error_msg = 'No error-level log entries found.'
+                # journalctl prints "-- No entries --" with a warning on stderr
+                # when the app's user may not read the journal.
+                if r.stdout.strip() and r.stdout.strip() != '-- No entries --':
+                    error_log = r.stdout
+                else:
+                    error_msg = r.stderr.strip() or 'The service log is empty.'
             else:
                 error_msg = f'journalctl exited {r.returncode}: {r.stderr.strip()}'
         except FileNotFoundError:
@@ -376,6 +397,7 @@ def errors(username: str):
         'admin_errors.html',
         username=username,
         area='admin',
+        recent_errors=recent_errors,
         error_log=error_log,
         error_msg=error_msg,
     )
@@ -399,65 +421,120 @@ def dashboard(username: str):
 @login_required
 @permission_required_read(PERM_ADMIN)
 def log(username: str):
-    """Render the access log with optional filters."""
+    """
+    Render the access log: a summary of the period, then the requests.
+
+    Asset and polling requests are hidden unless ``all=1``, because they are
+    most of the table and say nothing about what people did. Pages of 100,
+    newest first; ``before=<id>`` steps back.
+    """
     q         = request.args.get('q',    '').strip()
     user_f    = request.args.get('user', '').strip()
-    from_date = request.args.get('from', '').strip()
-    to_date   = request.args.get('to',   '').strip()
+    who       = request.args.get('who',  '').strip()      # '', 'users', 'anon'
+    days      = request.args.get('days', '7').strip()
+    show_all  = request.args.get('all') == '1'
+    before    = request.args.get('before', type=int)
+    try:
+        days_n = max(1, min(int(days), 365))
+    except ValueError:
+        days_n = 7
 
-    where, params = ['1=1'], []
+    where, params = ['created >= NOW() - INTERVAL %s DAY'], [days_n]
+    if not show_all:
+        where.append(_LOG_NOISE_SQL)
     if q:
         where.append('resource LIKE %s')
         params.append(f'%{q}%')
     if user_f:
         where.append('username = %s')
         params.append(user_f)
-    if from_date:
-        where.append('DATE(created) >= %s')
-        params.append(from_date)
-    if to_date:
-        where.append('DATE(created) <= %s')
-        params.append(to_date)
+    if who == 'users':
+        where.append('username IS NOT NULL')
+    elif who == 'anon':
+        where.append('username IS NULL')
+    where_sql = ' AND '.join(where)
 
-    rows = db_manager.execute_query(
+    summary = db_manager.execute_one(
         f"""
-        SELECT id, userid, username, resource, `get`, `post`, ip, user_agent, created
-        FROM log
-        WHERE {' AND '.join(where)}
-        ORDER BY id DESC
-        LIMIT 500
+        SELECT COUNT(*) AS requests,
+               COUNT(DISTINCT username) AS users,
+               SUM(username IS NULL) AS anonymous,
+               COUNT(DISTINCT ip) AS ips
+        FROM log WHERE {where_sql}
+        """,
+        tuple(params),
+    )
+    by_user = db_manager.execute_query(
+        f"""
+        SELECT COALESCE(username, '(signed out)') AS who, COUNT(*) AS n, MAX(created) AS last_seen
+        FROM log WHERE {where_sql}
+        GROUP BY username ORDER BY n DESC LIMIT 10
+        """,
+        tuple(params),
+    )
+    top_paths = db_manager.execute_query(
+        f"""
+        SELECT resource, COUNT(*) AS n
+        FROM log WHERE {where_sql}
+        GROUP BY resource ORDER BY n DESC LIMIT 10
         """,
         tuple(params),
     )
 
-    server_log = None
-    error_log  = None
-    try:
-        r = subprocess.run(
-            ['journalctl', '-u', 'jttbh', '-n', '150', '--no-pager'],
-            capture_output=True, text=True, timeout=5,
-        )
-        if r.returncode == 0:
-            server_log = r.stdout
-
-        r2 = subprocess.run(
-            ['journalctl', '-u', 'jttbh', '-p', 'err', '-n', '200', '--no-pager'],
-            capture_output=True, text=True, timeout=5,
-        )
-        if r2.returncode == 0:
-            error_log = r2.stdout or None
-    except Exception:
-        pass
+    page_where, page_params = where_sql, list(params)
+    if before:
+        page_where += ' AND id < %s'
+        page_params.append(before)
+    rows = db_manager.execute_query(
+        f"""
+        SELECT id, username, resource, `get`, `post`, ip, user_agent, created
+        FROM log WHERE {page_where}
+        ORDER BY id DESC
+        LIMIT 100
+        """,
+        tuple(page_params),
+    )
+    for row in rows:
+        row['agent'] = _short_agent(row.get('user_agent'))
 
     return render_template(
         'admin_log.html',
         username=username,
         area='admin',
         log_rows=rows,
-        server_log=server_log,
-        error_log=error_log,
-        filters={'q': q, 'user': user_f, 'from': from_date, 'to': to_date},
+        summary=summary or {},
+        by_user=by_user,
+        top_paths=top_paths,
+        older_id=rows[-1]['id'] if len(rows) == 100 else None,
+        filters={'q': q, 'user': user_f, 'who': who, 'days': days_n, 'all': show_all},
     )
+
+
+# Requests that are not someone doing something: static files, icons and the
+# JSON endpoints pages poll in the background.
+_LOG_NOISE_SQL = (
+    "resource NOT LIKE '/static/%%' AND resource NOT LIKE '/icon/%%' "
+    "AND resource NOT LIKE '%%/json' AND resource NOT LIKE '%%/json/%%' "
+    "AND resource <> '/favicon.ico'"
+)
+
+
+def _short_agent(ua: str | None) -> str:
+    """'Safari on Mac', 'bot: Googlebot', … from a user-agent string."""
+    if not ua:
+        return ''
+    low = ua.lower()
+    match = re.search(r'[\w.-]*(?:bot|crawl|spider|scan)[\w.-]*|curl|wget|python-requests|go-http-client', low)
+    if match:
+        return 'bot: ' + match.group(0)[:40]
+    browser = next((name for key, name in (
+        ('edg/', 'Edge'), ('firefox/', 'Firefox'), ('chrome/', 'Chrome'), ('safari/', 'Safari'),
+    ) if key in low), 'Other')
+    system = next((name for key, name in (
+        ('iphone', 'iPhone'), ('ipad', 'iPad'), ('android', 'Android'),
+        ('mac os', 'Mac'), ('windows', 'Windows'), ('linux', 'Linux'),
+    ) if key in low), '')
+    return f'{browser} on {system}' if system else browser
 
 
 # ---------------------------------------------------------------------------
