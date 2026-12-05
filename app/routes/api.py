@@ -11,7 +11,7 @@ GET  /api/v1/ping
 GET  /api/v1/<username>/todos?date=YYYY-MM-DD
 POST /api/v1/<username>/todos
 POST /api/v1/<username>/todos/<todo_id>/complete
-GET  /api/v1/<username>/bookmarks?read_later=1&tag=recipe&include_read=1&limit=50&offset=0
+GET  /api/v1/<username>/bookmarks?read_later=1&tag=recipe&include_read=1&include_content=1&limit=50&offset=0
 POST /api/v1/<username>/bookmarks
 POST /api/v1/<username>/bookmarks/<bookmark_id>/archive
 DELETE /api/v1/<username>/bookmarks/<bookmark_id>
@@ -245,7 +245,10 @@ def get_bookmarks(username):
 
     rows = db_manager.execute_query(
         f'SELECT b.bookmarkID, b.url, b.title, b.description, b.tags, '
-        f'b.notes, b.summary, b.read_later, b.created '
+        f'b.notes, b.summary, b.read_later, b.created'
+        + (', (SELECT bc.content_text FROM bookmark_content bc WHERE bc.bookmarkID = b.bookmarkID '
+           'ORDER BY bc.id DESC LIMIT 1) AS content' if request.args.get('include_content') == '1' else '')
+        + ' '
         f'FROM bookmark b WHERE {where} ORDER BY b.created DESC '
         f'LIMIT %s OFFSET %s',
         tuple(params) + (limit, offset),
