@@ -68,7 +68,7 @@ class TodoModel:
                   SELECT MAX(t2.id) FROM todo t2 WHERE t2.todoID = t.todoID
               )
               AND t.title IS NOT NULL
-            ORDER BY t.position, t.created
+            ORDER BY t.completed IS NOT NULL, t.position, t.created
         """
         return db_manager.execute_query(sql, (user_id, for_date))
 
@@ -99,7 +99,7 @@ class TodoModel:
                   SELECT MAX(t2.id) FROM todo t2 WHERE t2.todoID = t.todoID
               )
               AND t.title IS NOT NULL
-            ORDER BY t.position, t.created
+            ORDER BY t.completed IS NOT NULL, t.position, t.created
         """
         return db_manager.execute_query(sql, (user_id, list_name))
 
@@ -130,7 +130,7 @@ class TodoModel:
                   SELECT MAX(t2.id) FROM todo t2 WHERE t2.todoID = t.todoID
               )
               AND t.title IS NOT NULL
-            ORDER BY t.position, t.created
+            ORDER BY t.completed IS NOT NULL, t.position, t.created
         """
         return db_manager.execute_query(sql, (user_id, list_name))
 
