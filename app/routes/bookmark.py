@@ -944,7 +944,10 @@ def settings(username: str):
     token = _get_api_token(user_id)
     bookmarklet = (
         "javascript:(function(){{"
-        "var u=encodeURIComponent(location.href);"
+        "var n=(performance.getEntriesByType('navigation')[0]||{{}}).name||'';"
+        "var h=location.href;"
+        "if(/[?&]sk=/.test(n)&&!/[?&]sk=/.test(h)&&n.split(/[?#]/)[0]===h.split(/[?#]/)[0])h=n;"
+        "var u=encodeURIComponent(h);"
         "var t=encodeURIComponent(document.title);"
         "window.open('https://jttbh.com/{username}/bookmark/add?url='+u+'&title='+t,"
         "'jttbh_bm','width=620,height=580,menubar=no,toolbar=no,scrollbars=no');"
@@ -952,7 +955,10 @@ def settings(username: str):
     ).format(username=username)
     quick_bookmarklet = (
         "javascript:(function(){{"
-        "var u=encodeURIComponent(location.href);"
+        "var n=(performance.getEntriesByType('navigation')[0]||{{}}).name||'';"
+        "var h=location.href;"
+        "if(/[?&]sk=/.test(n)&&!/[?&]sk=/.test(h)&&n.split(/[?#]/)[0]===h.split(/[?#]/)[0])h=n;"
+        "var u=encodeURIComponent(h);"
         "var t=encodeURIComponent(document.title);"
         "window.open('https://jttbh.com/{username}/bookmark/quick-save?url='+u+'&title='+t,'_blank');"
         "}})();"
