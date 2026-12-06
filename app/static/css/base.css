@@ -420,11 +420,14 @@ button {
           font-size: 2rem;        
           position: absolute; 
           left: 1rem; 
-          top: 0.75rem; 
+          top: 17px;  /* letters span the hamburger's 20–42px */
         }
       }
     }
   }
+
+  /* Badge on the same centre line as the hamburger and logo */
+  login-element { top: 22px; }
 
   #menuToggle {
     display: block;
