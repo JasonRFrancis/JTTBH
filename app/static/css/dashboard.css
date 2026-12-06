@@ -1,13 +1,30 @@
+/* Widgets sit on an even column grid: equal widths, rows aligned, and no
+   float snagging when one widget is taller than its neighbour. */
 widgets {
-  display: block;
-  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  gap: 2rem 1rem;
 }
-section {
-  display: block;
-  min-width: 20rem;
-  margin: 0 1rem 1rem 0;
-  float: left;
+widgets > section {
+  min-width: 0;
 }
+
+/* One row shape for every checklist: checkbox, then text, same gap and
+   same height whether or not the row has a habit icon. */
+widgets li .todo-label,
+widgets li .complete-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+}
+widgets li input[type="checkbox"] {
+  flex: none;
+}
+widgets li .complete-form label {
+  margin-left: 0;  /* the flex gap already spaces it */
+}
+
 section.todo-widget {
   ol { list-style: none; margin: 0; padding: 0; }
 }
