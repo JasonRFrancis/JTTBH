@@ -131,7 +131,7 @@ class SharedListModel:
                      WHERE si2.itemID = si.itemID
                  )
                  AND si.title IS NOT NULL
-               ORDER BY u.username, si.position, si.created""",
+               ORDER BY u.username, si.completed IS NOT NULL, si.position, si.created""",
             (list_id,),
         )
 
