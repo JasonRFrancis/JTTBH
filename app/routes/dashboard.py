@@ -132,7 +132,9 @@ def _get_study_summary(user_id: str) -> dict:
     completions = StudyModel.get_completions_for_date(user_id, today)
     items = []
     for sub in subs:
-        sources = StudyModel.get_sources(sub['collectionID'])
+        # Same source lookup as the study page: author subscriptions have no
+        # collectionID, so get_sources() alone returned nothing for them.
+        sources = StudyModel.get_subscription_sources(sub)
         for item in StudyModel.sources_for_date(sub, sources, today, user_id):
             items.append({**item, 'completed': item['sourceID'] in completions})
     streak = StudyModel.calculate_streak(user_id, today)

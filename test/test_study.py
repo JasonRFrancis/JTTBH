@@ -42,3 +42,28 @@ class TestSubscriptionsHideDeletedCollections:
         # list and the podcast feed.
         sql = self._sql(mock_db)
         assert 'sub.collectionID IS NULL OR sc.collectionID IS NOT NULL' in sql
+
+
+class TestDashboardMatchesStudyPage:
+    """The dashboard widget must list the same items as the study page,
+    including author subscriptions, which have no collectionID."""
+
+    def test_author_subscription_sources_reach_dashboard(self, monkeypatch):
+        from app.routes import dashboard
+        from app.models.study_model import StudyModel
+        author_sub = {'subscriptionID': 's1', 'collectionID': None,
+                      'filter_author': 'Zed'}
+        item = {'sourceID': 'src1'}
+        monkeypatch.setattr(dashboard, 'user_today', lambda: None)
+        monkeypatch.setattr(StudyModel, 'get_user_subscriptions', lambda u: [author_sub])
+        monkeypatch.setattr(StudyModel, 'get_completions_for_date', lambda u, d: set())
+        monkeypatch.setattr(StudyModel, 'calculate_streak', lambda u, d: 0)
+        monkeypatch.setattr(StudyModel, 'get_sources_by_authors',
+                            lambda authors: [item] if authors == ['Zed'] else [])
+        monkeypatch.setattr(StudyModel, 'sources_for_date',
+                            lambda sub, sources, d, u: sources)
+
+        summary = dashboard._get_study_summary('u1')
+
+        assert summary['total'] == 1
+        assert summary['sources'][0]['sourceID'] == 'src1'
