@@ -261,11 +261,13 @@
   <div class="form-actions">
     <button type="submit" class="btn btn-primary">Save</button>
     <a href="{{ url_for('study.collections', username=username) }}" class="btn-cancel-link">Back to collections</a>
-    <form method="post" action="{{ url_for('study.unsubscribe', username=username, subscription_id=sub.subscriptionID) }}"
-          style="display:inline"
-          onsubmit="return confirm('Unsubscribe from \'{{ page_title }}\'?')">
-      <button type="submit" class="btn btn-danger">Unsubscribe</button>
-    </form>
+    {# A <form> can't nest inside the Save form (browsers drop the inner
+       tag, so the button used to just Save); formaction posts this button
+       to the unsubscribe route instead. #}
+    <button type="submit" class="btn btn-danger"
+            formaction="{{ url_for('study.unsubscribe', username=username, subscription_id=sub.subscriptionID) }}"
+            formnovalidate
+            onclick='return confirm({{ ("Unsubscribe from “" ~ page_title ~ "”?") | tojson }})'>Unsubscribe</button>
   </div>
 </form>
 {% endblock %}
