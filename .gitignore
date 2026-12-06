@@ -110,8 +110,9 @@ site/
 *.pid
 *.sock
 
-# big Handbook audio files
+# big study audio files (Handbook, Lectures on Faith)
 app/static/audio/handbook
+app/static/audio/lectures-on-faith
 
 user.sql
 test.html
