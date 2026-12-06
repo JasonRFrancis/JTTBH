@@ -62,6 +62,18 @@
     el.textContent = completed + '/' + boxes.length;
   }
 
+  var SORT_DELAY = 700; // ms, matches todo.js
+
+  function sortTodoItem(li) {
+    var list = li.parentNode;
+    if (!list) return;
+    if (li.classList.contains('todo-item--done')) {
+      list.appendChild(li);
+    } else {
+      list.insertBefore(li, list.querySelector('.todo-item--done')); // null → end
+    }
+  }
+
   function bindTodoCheckbox(checkbox) {
     var form = checkbox.closest('form');
 
@@ -86,6 +98,9 @@
             if (li) li.classList.toggle('todo-item--done', checkbox.checked);
             updateTodoMeta();
           }
+          // Let the strike-through register, then sink/raise the item —
+          // same order the server returns (completed last).
+          if (li) setTimeout(function () { sortTodoItem(li); }, SORT_DELAY);
         })
         .catch(function () {
           checkbox.checked = !checkbox.checked;

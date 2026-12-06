@@ -104,7 +104,7 @@ def _get_today_todos(user_id: str) -> list[dict]:
               WHERE t2.todoID = t.todoID
           )
           AND t.title IS NOT NULL
-        ORDER BY t.position, t.created
+        ORDER BY t.completed IS NOT NULL, t.position, t.created
         """,
         (user_id, today),
     )
