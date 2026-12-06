@@ -11,6 +11,7 @@ GET  /api/v1/ping
 GET  /api/v1/<username>/todos?date=YYYY-MM-DD
 POST /api/v1/<username>/todos
 POST /api/v1/<username>/todos/<todo_id>/complete
+GET  /api/v1/<username>/habits?date=YYYY-MM-DD   (habits scheduled that day: done?, streak)
 GET  /api/v1/<username>/bookmarks?read_later=1&tag=recipe&include_read=1&include_content=1&limit=50&offset=0
 POST /api/v1/<username>/bookmarks
 POST /api/v1/<username>/bookmarks/<bookmark_id>/archive
@@ -49,8 +50,9 @@ from flask import Blueprint, Response, jsonify, request, g
 
 from app.services.api_auth import api_key_required
 from app.services.database import db_manager
-from app.services.decorators import PERM_TODO, PERM_BOOKMARK, PERM_RECIPE, PERM_PROJECT, PERM_FITNESS, PERM_MEAL, PERM_DIGEST
+from app.services.decorators import PERM_TODO, PERM_HABIT, PERM_BOOKMARK, PERM_RECIPE, PERM_PROJECT, PERM_FITNESS, PERM_MEAL, PERM_DIGEST
 from app.models.digest_model import DigestModel
+from app.models.habit_model import HabitModel
 from app.models.meal_model import FoodModel, MealModel
 from app.models.recipe_model import RecipeModel
 from app.models.todo_model import TodoModel
@@ -133,6 +135,32 @@ def get_todos(username):
             t['completed'] = t['completed'].isoformat()
 
     return _ok({'date': date_str, 'todos': todos})
+
+
+@api_bp.route('/<username>/habits', methods=['GET'])
+@api_key_required
+def get_habits(username):
+    """Read-only: the habits scheduled for a date, whether each was done, and its streak."""
+    err = _require_read(PERM_HABIT)
+    if err:
+        return err
+    user_id = _get_user_id(username)
+    if not user_id:
+        return _err('User not found', 404)
+
+    date_str = request.args.get('date', date.today().isoformat())
+    try:
+        for_date = date.fromisoformat(date_str)
+    except ValueError:
+        return _err('Invalid date — use YYYY-MM-DD')
+
+    grid = HabitModel.get_grid_with_streaks(user_id, for_date)
+    habits = [
+        {'habitID': c['habitID'], 'name': c['name'],
+         'completed': c['completed'] == 1, 'streak': c.get('streak', 0)}
+        for c in grid if c['habitID'] and c['applies']
+    ]
+    return _ok({'date': date_str, 'habits': habits})
 
 
 @api_bp.route('/<username>/todos', methods=['POST'])
