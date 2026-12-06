@@ -69,8 +69,8 @@ function debounce(fn, ms) {
  * @param {Function}        [onSuccess]  Called when server responds 2xx.
  * @param {Function}        [onError]    Called on non-redirect error.
  */
-function submitForm(form, onSuccess, onError) {
-  const formData = new FormData(form);
+function submitForm(form, onSuccess, onError, formData) {
+  formData = formData || new FormData(form);
 
   fetch(form.action, {
     method: form.method || 'POST',
@@ -79,9 +79,9 @@ function submitForm(form, onSuccess, onError) {
     redirect: 'follow',
   })
     .then((r) => {
-      if (r.redirected) {
-        window.location.href = r.url;
-      } else if (r.ok) {
+      // The routes answer a POST with a redirect (PRG); fetch follows it, so a
+      // redirected 200 is a success too. Stay on the page either way.
+      if (r.ok) {
         onSuccess && onSuccess(r);
       } else {
         onError ? onError(r) : form.submit();
@@ -94,6 +94,42 @@ function submitForm(form, onSuccess, onError) {
 }
 
 
+/**
+ * Re-render one list from the server without reloading the page: fetch the
+ * current URL, take the matching <todo-list>, swap its contents in and wire
+ * the new elements. The list element itself stays, so its drag-and-drop
+ * listeners keep working.
+ *
+ * @param {HTMLElement} listEl
+ * @returns {Promise<void>}
+ */
+function refreshList(listEl) {
+  const idx = [...document.querySelectorAll('todo-list')].indexOf(listEl);
+  return fetch(window.location.href, { cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    .then((r) => (r.ok ? r.text() : Promise.reject(r)))
+    .then((html) => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const fresh = doc.querySelectorAll('todo-list')[idx];
+      if (!fresh) { window.location.reload(); return; }
+      listEl.innerHTML = fresh.innerHTML;
+      wireItems(listEl);
+    })
+    .catch(() => window.location.reload());
+}
+
+/**
+ * Attach per-element behaviour inside *scope* (idempotent).
+ *
+ * @param {ParentNode} scope
+ */
+function wireItems(scope) {
+  initInlineEditing(scope);
+  initNewTodoForms(scope);
+  scope.querySelectorAll('.todo-item__toggle-btn').forEach((btn) => { btn.hidden = true; });
+  if (scope.matches && scope.matches('todo-list')) observeLastSlot(scope);
+}
+
+
 /* =========================================================================
    4. Inline title editing
    ========================================================================= */
@@ -102,8 +138,10 @@ function submitForm(form, onSuccess, onError) {
  * Enable click-to-edit on all todo item titles.
  * On blur or Enter, submit the hidden update form via AJAX.
  */
-function initInlineEditing() {
-  document.querySelectorAll('.todo-item__title').forEach((titleEl) => {
+function initInlineEditing(scope) {
+  (scope || document).querySelectorAll('.todo-item__title').forEach((titleEl) => {
+    if (titleEl.dataset.wired) return;
+    titleEl.dataset.wired = '1';
     const item = titleEl.closest('todo-item');
     if (!item) return;
     const updateForm = item.querySelector('.todo-item__form');
@@ -187,18 +225,19 @@ function initNewTodoForms(scope) {
 
       const listEl = form.closest('todo-list');
 
+      // Read the form before clearing it, so a blur during the request can't
+      // submit the same title twice.
+      const data = new FormData(form);
+      input.value = '';
       submitForm(form, () => {
-        // Enter: after the reload, put the cursor in this list's next blank slot
-        if (keepTyping && listEl) {
-          const idx = [...document.querySelectorAll('todo-list')].indexOf(listEl);
-          try { sessionStorage.setItem('todoRefocusList', String(idx)); } catch (_) {}
-        }
-        // Clear the input and let auto-grow add a new slot if needed
-        input.value = '';
-        // After AJAX success, reload the list section to show new item
-        // For simplicity: reload the page (full PRG cycle)
-        window.location.reload();
-      });
+        if (!listEl) return;
+        refreshList(listEl).then(() => {
+          // Enter: keep typing in this list's next blank slot
+          if (!keepTyping) return;
+          const next = listEl.querySelector('todo-item.todo-item--blank input[name="title"]');
+          if (next) next.focus();
+        });
+      }, null, data);
     };
 
     input.addEventListener('keydown', (e) => {
@@ -511,19 +550,70 @@ function initCheckboxToggle() {
 
   document.addEventListener('change', (e) => {
     if (!e.target.matches('todo-item input[type="checkbox"]')) return;
+    const item = e.target.closest('todo-item');
     const form = e.target.closest('form');
-    if (!form) return;
-    const toggleBtn = form.querySelector('.todo-item__toggle-btn');
-    if (!toggleBtn) return;
-    // requestSubmit(submitter) respects the button's formaction attribute
-    if (form.requestSubmit) {
-      form.requestSubmit(toggleBtn);
-    } else {
-      const orig = form.action;
-      form.action = toggleBtn.getAttribute('formaction') || orig;
-      form.submit();
-      form.action = orig;
-    }
+    const toggleBtn = form && form.querySelector('.todo-item__toggle-btn');
+    if (!item || !toggleBtn) return;
+
+    const done = e.target.checked;
+    item.classList.toggle('todo-item--completed', done);
+
+    fetch(toggleBtn.getAttribute('formaction'), {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    })
+      .then((r) => {
+        if (!r.ok) throw r;
+        // Let the strike-through register, then settle the item into place
+        setTimeout(() => sortCompleted(item), SORT_DELAY);
+      })
+      .catch(() => {
+        e.target.checked = !done;
+        item.classList.toggle('todo-item--completed', !done);
+      });
+  });
+}
+
+const SORT_DELAY = 700; // ms
+
+/**
+ * Move a just-toggled item: completed items go to the end of the list (above
+ * the blank "add" rows); reopened ones go back above the first completed one.
+ *
+ * @param {HTMLElement} item
+ */
+function sortCompleted(item) {
+  const list = item.closest('todo-list');
+  if (!list) return;
+  const done = item.classList.contains('todo-item--completed');
+  const others = [...list.querySelectorAll('todo-item[data-id]')].filter((el) => el !== item);
+  if (done) {
+    const last = others[others.length - 1];
+    if (last) last.after(item);
+  } else {
+    const firstDone = others.find((el) => el.classList.contains('todo-item--completed'));
+    if (firstDone) firstDone.before(item);
+    else if (others.length) others[others.length - 1].after(item);
+  }
+}
+
+/**
+ * Delete, Save notes and the other buttons inside a todo item post without
+ * leaving the page; the list is then re-rendered from the server.
+ */
+function initItemForms() {
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    const listEl = form.closest('todo-list');
+    if (!listEl || form.classList.contains('todo-new')) return;
+    e.preventDefault();
+    const submitter = e.submitter;
+    const action = (submitter && submitter.getAttribute('formaction')) || form.action;
+    const body = new FormData(form, submitter || undefined);
+    fetch(action, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then((r) => { if (!r.ok) throw r; return refreshList(listEl); })
+      .catch(() => form.submit());
   });
 }
 
@@ -565,6 +655,7 @@ function init() {
     initDatePicker,
     initClickToToggle,
     initCheckboxToggle,
+    initItemForms,
     initDetailPanels,
   ];
 
