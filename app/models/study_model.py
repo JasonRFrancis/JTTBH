@@ -333,6 +333,9 @@ class StudyModel:
               AND sc.id = (SELECT MAX(sc2.id) FROM study_collection sc2 WHERE sc2.collectionID = sc.collectionID)
               AND sc.name IS NOT NULL
             WHERE sub.userID = %s
+              -- A subscription to a deleted collection has no live sc row:
+              -- drop it. Author subscriptions (collectionID NULL) stay.
+              AND (sub.collectionID IS NULL OR sc.collectionID IS NOT NULL)
             ORDER BY sub.position, COALESCE(sub.name, sc.name)
         """, (user_id,))
 
