@@ -127,6 +127,7 @@ input,select,textarea,button { font-family: var(--font-family); font-size: var(-
 @keyframes fadeIn_h1 { to { opacity: 1; } }
 @keyframes scrollDown_nav { to { top: 1.1rem; left: 4rem; right: 6rem; font-family: var(--font-logo); text-transform: uppercase; } }
 @keyframes scrollDown_nav_a { to { margin-right: 0.2rem } }
+@keyframes scrollDown_headerbox { to { height: 4rem; } }
 @keyframes scrollDown_header { to { font-family: var(--font-logo); font-size: 1.5rem; text-transform: uppercase; }}
 
 @media only screen and (min-width: 600px) {
@@ -138,6 +139,11 @@ input,select,textarea,button { font-family: var(--font-family); font-size: var(-
     height: 7rem;
     width: 100%;
     z-index: 100;
+    /* Collapse with the logo so the empty white band doesn't cover
+       (and swallow clicks on) the content scrolling under it */
+    animation: scrollDown_headerbox linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 2rem;
     h1 { 
       line-height: 0.7;
       margin: 0.7rem 1rem 1rem 1rem;
@@ -193,6 +199,9 @@ login-element {
     position: fixed;
     margin-left: var(--gutter);
     top: 4.5rem;
+    /* The hamburger's invisible checkbox would sit over the first links
+       (#id beats the global #menuToggle input rule) */
+    &#menuToggle > input, &#menuToggle > span { display: none; }
     left: 0;
     right: 1rem;  /* scrolled: 6rem, clear of the user badge */
     animation: scrollDown_nav linear both;
