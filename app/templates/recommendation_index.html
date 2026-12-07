@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ section_title or 'Recommendations' }} - {{ username }} - jttbh{% endblock %}
+{% block title %}{{ section_title or 'Recommendations' }} - {{ username[:1] | upper }}{{ username[1:] }} - jttbh{% endblock %}
 
 {% block css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/recommendation.css') }}?v={{ asset_v }}">
@@ -11,9 +11,9 @@
 {% block content %}
 <article class="recommendation">
   <header class="page-header">
-    <h2>{{ username }}'s Recommendations</h2>
+    <h2>{{ username[:1] | upper }}{{ username[1:] }}'s Recommendations</h2>
     <nav>
-      {% if section_title %}<a href="{{ url_for('recommendation.index', username=username) }}">&larr; Whole document</a>{% else %}<a href="{{ url_for('recommendation.index', username=username) }}">Link to this document</a>{% endif %}
+      {% if section_title %}<a href="{{ url_for('recommendation.index', username=username) }}">&larr; All</a>{% else %}<a href="{{ url_for('recommendation.index', username=username) }}">Link</a>{% endif %}
       {% if is_owner %} · <a href="{{ url_for('recommendation.edit', username=username) }}">Edit</a>{% endif %}
     </nav>
   </header>
