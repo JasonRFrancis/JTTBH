@@ -1,2 +1,18 @@
-.digest-nav { display: flex; justify-content: space-between; gap: 1em; }
+.digest-nav { display: flex; justify-content: flex-end; gap: 1em; }
 .digest-body { overflow-wrap: anywhere; }
+
+/* Title is the page-header h2; digest titles are long, so let it size itself */
+.digest header.page-header h2 { width: auto; }
+
+/* Same heading scale as Recommendations: # section, ## group, ### sub-group,
+   with space above each heading so it groups with what follows. */
+.digest-body {
+  h1, h2, h3, h4 { font-family: var(--font-logo); line-height: 1.1; }
+  h1 { font-size: 2rem; text-transform: uppercase; margin: 3rem 0 1rem; }
+  h2 { font-size: 1.5rem; margin: 1.5rem 0 0.25rem; }
+  h3 { font-size: 1.2rem; margin: 1rem 0 0.25rem; }
+  h4 { font-size: 1rem; margin: 1rem 0 0.25rem; }
+  > :first-child { margin-top: 0; }
+  ul, ol { margin-bottom: 0.5rem; }
+  p + ul { margin-top: -0.75rem; }  /* a bold run-in label sits on its list */
+}
