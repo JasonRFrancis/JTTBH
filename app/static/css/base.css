@@ -250,6 +250,8 @@ main {
     align-content: flex-end;
     border-bottom: 12px solid #000; 
     justify-content: right;
+    /* The title (h1 or h2) stays on the left margin; the rest packs right */
+    &> :first-child { margin-right: auto; }
     h2 {
       width: 20rem;
       animation: scrollDown_header linear both;
