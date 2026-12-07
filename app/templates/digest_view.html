@@ -10,9 +10,8 @@
 
 {% block content %}
 <article class="digest">
-  <header>
-    <h1>{% if digest %}{{ digest.title }}{% else %}Digest{% endif %}</h1>
-    {% if day %}<p>{{ day|format_date_long }}</p>{% endif %}
+  <header class="page-header">
+    <h2>{% if digest %}{{ digest.title }}{% elif day %}Digest for {{ day|format_day }}{% else %}Digest{% endif %}</h2>
     <nav class="digest-nav">
       {% if prev_day %}<a href="{{ url_for('digest.view', username=username, day=prev_day.isoformat()) }}">&larr; {{ prev_day|format_day }}</a>{% endif %}
       {% if next_day %}<a href="{{ url_for('digest.view', username=username, day=next_day.isoformat()) }}">{{ next_day|format_day }} &rarr;</a>{% endif %}
