@@ -7,6 +7,10 @@ the API and read on ``/<username>/digest/``.
 Insert-only: the current digest for a day is the latest row for
 (userID, digest_date).  A row with ``title`` NULL soft-deletes that day.
 
+Dashboard summary: the agent puts a short ``## Summary`` section in the body;
+``summary_of`` cuts it out (up to the next ``#``/``##`` heading) for the
+dashboard. No summary section means no dashboard widget.
+
 Rendering: the body is a summary of email, calendar and saved links, so it can
 carry text an outside sender wrote.  Unlike the site-wide ``markdown`` filter
 (which trusts its authors), ``render_safe`` escapes raw HTML and drops links
@@ -18,9 +22,11 @@ Public API
     DigestModel.latest_date(user_id)         -> date | None
     DigestModel.neighbours(user_id, for_date) -> (date | None, date | None)
     DigestModel.save(user_id, for_date, title, body, created_by) -> int
+    summary_of(body)                         -> str | None
     render_safe(body)                        -> Markup
 """
 
+import re
 from datetime import date
 from xml.etree.ElementTree import Element
 
@@ -49,6 +55,22 @@ class _DropUnsafeLinks(Treeprocessor):
                 val = el.get(attr)
                 if val is not None and not val.strip().lower().startswith(SAFE_SCHEMES):
                     del el.attrib[attr]
+
+
+_SUMMARY_HEADING = re.compile(r'^##[ \t]+summary[ \t]*#*[ \t]*$', re.IGNORECASE | re.MULTILINE)
+_NEXT_HEADING = re.compile(r'^#{1,2}[ \t]', re.MULTILINE)
+SUMMARY_MAX = 2000  # keep a runaway summary from flooding the dashboard
+
+
+def summary_of(body: str) -> str | None:
+    """The text of the body's ``## Summary`` section, or None if it has none."""
+    match = _SUMMARY_HEADING.search(body or '')
+    if not match:
+        return None
+    rest = body[match.end():]
+    end = _NEXT_HEADING.search(rest)
+    text = (rest[:end.start()] if end else rest).strip()
+    return text[:SUMMARY_MAX] or None
 
 
 def render_safe(body: str) -> Markup:
