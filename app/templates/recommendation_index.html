@@ -10,8 +10,8 @@
 
 {% block content %}
 <article class="recommendation">
-  <header>
-    <h1>{{ username }}'s Recommendations</h1>
+  <header class="page-header">
+    <h2>{{ username }}'s Recommendations</h2>
     <nav>
       {% if section_title %}<a href="{{ url_for('recommendation.index', username=username) }}">&larr; Whole document</a>{% else %}<a href="{{ url_for('recommendation.index', username=username) }}">Link to this document</a>{% endif %}
       {% if is_owner %} · <a href="{{ url_for('recommendation.edit', username=username) }}">Edit</a>{% endif %}

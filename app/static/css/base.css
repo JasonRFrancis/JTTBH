@@ -77,6 +77,7 @@
   --accent-meal:        var(--oc-orange-8);
   --accent-scripture:   var(--oc-gray-8);
   --accent-report:      var(--oc-yellow-6);
+  --accent-recommendation: var(--oc-grape-7);
 }
 
 
@@ -551,6 +552,13 @@ body.dashboard {
   button:hover { background-color: var(--accent-dashboard); } 
   &> nav b { color: var(--accent-dashboard); } 
   nav.date a.btn-nav:hover { background-color: var(--accent-dashboard); }
+}
+body.recommendation {
+  login-element a:hover { color: #fff; background-color: var(--accent-recommendation); }
+  header.page-header { border-color: var(--accent-recommendation); }
+  a:hover { color: var(--accent-recommendation); }
+  button:hover { background-color: var(--accent-recommendation); }
+  &> nav b { color: var(--accent-recommendation); }
 }
 body.todo {
   login-element a:hover { color: #fff; background-color: var(--accent-todo); }
