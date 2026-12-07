@@ -7,21 +7,12 @@
    Project index
 */
 
-.project header h1 {
-  margin: 0 0 1rem;
-  font-size: 1.5rem;
-}
-
 .project-list {
   margin-bottom: 2rem;
 }
 
 .project-item {
-  border: 1px solid var(--color-border, #ddd);
-  border-radius: 4px;
-  padding: 1rem;
-  margin-bottom: 0.75rem;
-  background: var(--color-surface, #fff);
+  margin-bottom: 3rem;  /* whitespace, not boxes, separates projects */
 }
 
 .project-item header {

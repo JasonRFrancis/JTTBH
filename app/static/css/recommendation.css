@@ -3,3 +3,19 @@
 .recommendation-body .share-link { margin-left: .4em; font-size: .7em; text-decoration: none; opacity: .4; }
 .recommendation-body .share-link:hover,
 .recommendation-body .share-link:focus { opacity: 1; }
+
+/* Title is the page-header h2; it is longer than most, so let it size itself */
+.recommendation header.page-header h2 { width: auto; }
+
+/* The document's own headings sit below the page title and step down in
+   size: # is a section, ## an entry, ### a sub-entry. Space above a heading
+   groups it with what follows. */
+.recommendation-body {
+  h1, h2, h3, h4 { font-family: var(--font-logo); line-height: 1.1; }
+  h1 { font-size: 2rem; text-transform: uppercase; margin: 3rem 0 1rem; }
+  h2 { font-size: 1.5rem; margin: 1.5rem 0 0.25rem; }
+  h3 { font-size: 1.2rem; margin: 1rem 0 0.25rem; }
+  h4 { font-size: 1rem; margin: 1rem 0 0.25rem; }
+  > :first-child { margin-top: 0; }
+  ul, ol { margin-bottom: 0.5rem; }
+}
