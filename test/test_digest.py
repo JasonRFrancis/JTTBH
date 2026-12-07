@@ -111,3 +111,66 @@ def test_current_digest_is_the_latest_row_for_the_day():
     assert 'MAX(d2.id)' in digest_model._CURRENT
     assert 'd2.digest_date = d.digest_date' in digest_model._CURRENT
     assert 'title IS NOT NULL' in digest_model._CURRENT
+
+
+# -- dashboard summary --------------------------------------------------------
+# Why: the dashboard shows only the short "## Summary" section the agent writes
+# into the digest. It must stop at the next section (or the dashboard shows the
+# whole digest), show only *today's* digest (yesterday's would read as current),
+# and be hidden from users without the digest bit.
+
+from app.models.digest_model import summary_of, SUMMARY_MAX
+
+BODY = '# Sunday\n\n## Summary\n- Reply to Sam\n- Gwen: 1 missing\n\n## Next actions\n- Long list\n'
+
+
+def test_summary_is_only_the_summary_section():
+    assert summary_of(BODY) == '- Reply to Sam\n- Gwen: 1 missing'
+
+
+def test_summary_heading_is_case_insensitive_and_can_be_last():
+    assert summary_of('## Next actions\n- a\n\n## SUMMARY\nAll quiet.\n') == 'All quiet.'
+
+
+def test_no_summary_section_means_no_summary():
+    assert summary_of('## Next actions\n- a\n') is None
+    assert summary_of('## Summary of receipts\n- a\n') is None   # a different section
+    assert summary_of('## Summary\n\n## Next\n- a') is None       # empty section
+
+
+def test_summary_subheadings_stay_inside_it():
+    assert summary_of('## Summary\n### Kids\n- ok\n## Next\n') == '### Kids\n- ok'
+
+
+def test_runaway_summary_is_capped():
+    assert len(summary_of('## Summary\n' + 'x' * (SUMMARY_MAX + 99))) == SUMMARY_MAX
+
+
+def _dash(monkeypatch, digest):
+    from app.routes import dashboard as dash
+    calls = []
+    monkeypatch.setattr(dash, 'user_today', lambda: date(2026, 12, 7))
+
+    def fake_get(uid, d):
+        calls.append(d)
+        return digest
+    monkeypatch.setattr(dash.DigestModel, 'get', staticmethod(fake_get))
+    return dash, calls
+
+
+def test_dashboard_reads_todays_summary_only(monkeypatch):
+    dash, calls = _dash(monkeypatch, {'body': BODY})
+    data = dash._gather_dashboard_data(USER_ID, PERM_DIGEST)
+    assert calls == [date(2026, 12, 7)]
+    assert data['digest_summary'] == '- Reply to Sam\n- Gwen: 1 missing'
+
+
+def test_dashboard_hides_summary_without_digest_bit(monkeypatch):
+    dash, calls = _dash(monkeypatch, {'body': BODY})
+    data = dash._gather_dashboard_data(USER_ID, 0)
+    assert calls == [] and data['digest_summary'] is None
+
+
+def test_dashboard_no_widget_without_todays_digest(monkeypatch):
+    dash, _ = _dash(monkeypatch, None)
+    assert dash._gather_dashboard_data(USER_ID, PERM_DIGEST)['digest_summary'] is None

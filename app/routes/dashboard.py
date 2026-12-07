@@ -39,10 +39,12 @@ from app.services.decorators import (
     PERM_TODO,
     PERM_FITNESS,
     PERM_STUDY,
+    PERM_DIGEST,
 )
 from app.models.habit_model import HabitModel
 from app.models.fitness_model import FitnessModel
 from app.models.study_model import StudyModel
+from app.models.digest_model import DigestModel, render_safe, summary_of
 from app.services.database import db_manager
 
 
@@ -158,6 +160,7 @@ def _gather_dashboard_data(user_id: str, perm_read: int) -> dict:
         'todos':                 [],
         'fitness':               None,
         'study':                 None,
+        'digest_summary':        None,
     }
 
     if perm_read & PERM_HABIT:
@@ -201,6 +204,14 @@ def _gather_dashboard_data(user_id: str, perm_read: int) -> dict:
         except Exception as exc:
             current_app.logger.warning('Dashboard: failed to load study: %s', exc)
 
+    if perm_read & PERM_DIGEST:
+        try:
+            digest = DigestModel.get(user_id, data['today'])
+            if digest:
+                data['digest_summary'] = summary_of(digest['body'])
+        except Exception as exc:
+            current_app.logger.warning('Dashboard: failed to load digest summary: %s', exc)
+
     return data
 
 
@@ -232,6 +243,7 @@ def index(username: str):
         todos=data['todos'],
         fitness=data['fitness'],
         study=data['study'],
+        digest_summary=render_safe(data['digest_summary']) if data['digest_summary'] else None,
     )
 
 

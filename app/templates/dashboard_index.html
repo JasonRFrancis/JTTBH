@@ -31,6 +31,17 @@
       </time>
     </header>
     <widgets>
+    {% if has_perm(1048576) and digest_summary %}
+    <section class="widget digest-widget" aria-labelledby="digest-widget-heading">
+      <header class="widget-header">
+        <h3 id="digest-widget-heading">
+          <a href="{{ url_for('digest.view', username=username, day=today.isoformat()) }}">Today's digest</a>
+        </h3>
+      </header>
+      {{ digest_summary }}
+    </section>
+    {% endif %}
+
     {% if has_perm(32) and prev_habit_grid %}
     <section class="widget habit habit-prev" aria-labelledby="habit-prev-heading">
       <header class="widget-header">
