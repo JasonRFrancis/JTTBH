@@ -254,6 +254,7 @@ main {
     top: 4rem;
     width: 100%;
     z-index: 110;
+    background: var(--color-bg);  /* content scrolling under it stays hidden */
     margin-bottom: 2rem;
     display: flex;
     flex-flow: row nowrap;
