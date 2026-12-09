@@ -6,13 +6,15 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ asset_v }}">
 {% endblock %}
 
+{% set area = 'bookmark' %}
+
 {% block content %}
 <article class="bookmark">
-  <header class="bookmark-header">
-    <h1>Bookmark Tools</h1>
-    <nav>
-      <a href="{{ url_for('bookmark.index', username=username) }}">All</a>
-      <a href="{{ url_for('bookmark.read_later', username=username) }}">Read Later</a>
+  <header class="page-header">
+    <h2>Bookmark Tools</h2>
+    <nav aria-label="Bookmark navigation">
+      <a href="{{ url_for('bookmark.index', username=username) }}">All</a> ·
+      <a href="{{ url_for('bookmark.read_later', username=username) }}">Read&nbsp;Later</a>
     </nav>
   </header>
 
