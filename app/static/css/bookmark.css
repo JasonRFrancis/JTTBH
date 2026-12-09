@@ -6,30 +6,8 @@
 /* ---------------------------------------------------------------------------
    Page shell
 */
-.bookmark { max-width: 1400px; margin: 0 auto; padding: 0 1rem 3rem; }
-
-.bm-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 1.25rem;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.bm-header h1 { margin: 0; font-size: 1.4rem; }
-
-.bm-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.95rem;
-}
-.bm-breadcrumb a { color: var(--color-link, #1a73e8); text-decoration: none; }
-.bm-breadcrumb a:hover { text-decoration: underline; }
-
-.bm-nav { display: flex; gap: 1rem; font-size: 0.85rem; }
-.bm-nav a { color: var(--color-link, #1a73e8); text-decoration: none; }
-.bm-nav a:hover { text-decoration: underline; }
+/* article.bookmark, not .bookmark: body.bookmark sets the area accent */
+article.bookmark { max-width: 1400px; padding-bottom: 3rem; }
 
 /* ---------------------------------------------------------------------------
    Add / new-category forms (collapsible)
@@ -471,7 +449,6 @@
 .api-table th { font-weight: 600; background: #f9fafb; }
 
 /* Read-later page (kept) */
-.bookmark-read-later .bookmark-header { margin-bottom: 1.5rem; }
 .bookmark-read-later .bookmark-item { flex-direction: column; align-items: stretch; }
 .bookmark-description { font-size: 0.875rem; color: var(--color-text-secondary, #666); margin: 0.25rem 0 0; }
 

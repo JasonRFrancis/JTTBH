@@ -4,16 +4,14 @@
 
 {% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ asset_v }}">{% endblock %}
 
+{% set area = 'bookmark' %}
+
 {% block content %}
 <article class="bookmark">
-  <header class="bm-header">
-    <div class="bm-breadcrumb">
-      <a href="{{ url_for('bookmark.index', username=username) }}">Bookmarks</a>
-      <span>›</span>
-      <span>{{ category.name }}</span>
-    </div>
-    <nav class="bm-nav">
-      <a href="{{ url_for('bookmark.index', username=username) }}">← All Categories</a>
+  <header class="page-header">
+    <h2>{{ category.name }}</h2>
+    <nav aria-label="Bookmark navigation">
+      <a href="{{ url_for('bookmark.index', username=username) }}">&larr; All Categories</a>
     </nav>
   </header>
 
