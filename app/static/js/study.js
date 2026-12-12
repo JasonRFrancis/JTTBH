@@ -98,21 +98,23 @@
 
     /* ── Rate-mode cycling (mirrors Python sources_for_date) ─── */
 
-    function sourcesForDate(filtered, perDay, startIso, repeatOn, targetIso) {
-      if (!filtered.length || !startIso) return [];
+    // `rotation` is the full filtered set; `offset` only sets where the
+    // first pass begins. On repeat the rotation wraps to its true beginning.
+    function sourcesForDate(rotation, offset, perDay, startIso, repeatOn, targetIso) {
+      if (offset >= rotation.length || !startIso) return [];
       const days = daysDiff(startIso, targetIso);
       if (days < 0) return [];
 
       if (perDay > 0) {
         // N items per day
         if (!repeatOn) {
-          const si = days * perDay;
-          if (si >= filtered.length) return [];
-          return filtered.slice(si, si + perDay);
+          const si = offset + days * perDay;
+          if (si >= rotation.length) return [];
+          return rotation.slice(si, si + perDay);
         }
-        const si = (days * perDay) % filtered.length;
+        const si = (offset + days * perDay) % rotation.length;
         const out = [];
-        for (let i = 0; i < perDay; i++) out.push(filtered[(si + i) % filtered.length]);
+        for (let i = 0; i < perDay; i++) out.push(rotation[(si + i) % rotation.length]);
         return out;
       } else {
         // Alternating days
@@ -131,11 +133,12 @@
         } else {
           return [];
         }
+        idx += offset;
         if (!repeatOn) {
-          if (idx >= filtered.length) return [];
-          return [filtered[idx]];
+          if (idx >= rotation.length) return [];
+          return [rotation[idx]];
         }
-        return [filtered[idx % filtered.length]];
+        return [rotation[idx % rotation.length]];
       }
     }
 
@@ -243,7 +246,7 @@
       const rows = [];
       for (let i = 0; i < 30; i++) {
         const dateIso = addDays(TODAY, i);
-        const items   = sourcesForDate(filtered, perDay, startIso, repeatOn, dateIso);
+        const items   = sourcesForDate(base, offset, perDay, startIso, repeatOn, dateIso);
         items.forEach(s => {
           rows.push(
             `<li class="preview-row">` +
