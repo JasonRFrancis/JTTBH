@@ -3,9 +3,9 @@
 {% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/study.css') }}?v={{ asset_v }}">{% endblock %}
 
 {% block content %}
-<header>
-  <h1>{{ page_title }}</h1>
-  <nav class="study-nav" aria-label="Study navigation">
+<header class="page-header">
+  <h2>{{ page_title }}</h2>
+  <nav class="study" aria-label="Study navigation">
     <a href="{{ url_for('study.collections', username=username) }}">Collections</a>
     <a href="{{ url_for('study.index', username=username) }}">Today</a>
   </nav>
@@ -16,18 +16,19 @@
 
   {# ── Name ────────────────────────────────────────────────────── #}
   <section class="edit-section" aria-labelledby="name-heading">
-    <h2 id="name-heading">Name</h2>
+    <h3 id="name-heading">Name</h3>
     <div class="form-row">
-      <label for="sub_name">Subscription name <span class="field-hint">(leave blank to use collection name)</span></label>
+      <label for="sub_name">Subscription name</label>
       <input type="text" id="sub_name" name="name" maxlength="200"
              placeholder="{{ page_title }}"
              value="{{ sub.name or '' }}">
+      <span class="field-hint">Leave blank to use the collection name.</span>
     </div>
   </section>
 
   {# ── Delivery ─────────────────────────────────────────────── #}
   <section class="edit-section" aria-labelledby="delivery-heading">
-    <h2 id="delivery-heading">Delivery</h2>
+    <h3 id="delivery-heading">Delivery</h3>
 
     {% if not collection %}
     <div class="form-row">
@@ -66,7 +67,7 @@
     <div class="form-row form-row--checkbox">
       <input type="checkbox" id="repeat" name="repeat" value="1"
              {% if sub.repeat != 0 %}checked{% endif %}>
-      <label for="repeat">Repeat when the filtered set is exhausted</label>
+      <label for="repeat">Repeat from the first item when the filtered set is exhausted</label>
     </div>
 
     <div class="form-row form-row--checkbox">
@@ -83,7 +84,7 @@
 
   {# ── Filters ──────────────────────────────────────────────── #}
   <section class="edit-section" aria-labelledby="filter-heading">
-    <h2 id="filter-heading">Filters</h2>
+    <h3 id="filter-heading">Filters</h3>
     <p class="edit-section-desc">
       Leave blank to include everything.
       <span id="filter-count">Showing {{ total_all }} of {{ total_all }}</span> items with current settings.
@@ -151,9 +152,10 @@
 
     {# Limit count #}
     <div class="form-row">
-      <label for="limit_count">Limit to N items <span class="field-hint">(blank = all)</span></label>
+      <label for="limit_count">Limit to N items</label>
       <input type="number" id="limit_count" name="limit_count" min="1"
              value="{{ sub.limit_count or '' }}" placeholder="e.g. 20">
+      <span class="field-hint">Leave blank for all.</span>
     </div>
 
     {# Start item — searchable dropdown, populated and managed by JS #}
@@ -252,7 +254,7 @@
 
   {# ── Preview — rendered live by JS ──────────────────────── #}
   <section class="edit-section" aria-labelledby="preview-heading">
-    <h2 id="preview-heading">Preview — next 30 days</h2>
+    <h3 id="preview-heading">Preview — next 30 days</h3>
     <div id="preview-output" class="preview-output">
       <p class="preview-notice">Loading…</p>
     </div>

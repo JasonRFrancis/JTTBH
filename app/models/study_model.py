@@ -429,7 +429,18 @@ class StudyModel:
 
     @staticmethod
     def get_filtered_sources(subscription: dict, sources: list[dict]) -> list[dict]:
-        """Apply smart subscription filters to a source list."""
+        """Apply smart subscription filters to a source list, starting at
+        the subscription's start position."""
+        result = StudyModel.get_rotation_sources(subscription, sources)
+        start_offset = subscription.get('start_offset') or 0
+        if start_offset > 0:
+            result = result[start_offset:]
+        return result
+
+    @staticmethod
+    def get_rotation_sources(subscription: dict, sources: list[dict]) -> list[dict]:
+        """Filters, sort and limit, but not the start position: the full set
+        a repeating subscription cycles through."""
         result = list(sources)
 
         filter_author = subscription.get('filter_author')
@@ -481,10 +492,6 @@ class StudyModel:
         elif sort_order == 'oldest':
             result = sorted(result, key=lambda s: s.get('order_by', 0))
         # 'natural' keeps the existing ORDER BY order_by, id from get_sources()
-
-        start_offset = subscription.get('start_offset') or 0
-        if start_offset > 0:
-            result = result[start_offset:]
 
         limit_count = subscription.get('limit_count')
         if limit_count:
@@ -616,7 +623,10 @@ class StudyModel:
         if mode == 'calendar':
             return [s for s in filtered if s.get('scheduled_date') == target_date]
 
-        # Rate mode
+        # Rate mode. The start position only sets where the first pass
+        # begins; on repeat, the rotation wraps to its true beginning.
+        rotation = StudyModel.get_rotation_sources(subscription, sources)
+        offset   = subscription.get('start_offset') or 0
         start = subscription.get('start_date')
         if start is None:
             return []
@@ -631,13 +641,13 @@ class StudyModel:
         if per_day > 0:
             # N items per day
             if not repeat:
-                start_idx = days * per_day
-                if start_idx >= len(filtered):
+                start_idx = offset + days * per_day
+                if start_idx >= len(rotation):
                     return []
-                return filtered[start_idx:start_idx + per_day]
+                return rotation[start_idx:start_idx + per_day]
             else:
-                start_idx = (days * per_day) % len(filtered)
-                return [filtered[(start_idx + i) % len(filtered)] for i in range(per_day)]
+                start_idx = (offset + days * per_day) % len(rotation)
+                return [rotation[(start_idx + i) % len(rotation)] for i in range(per_day)]
         else:
             # Alternating days
             # -2 = even days: item on days 0, 2, 4… (starts on start_date)
@@ -656,9 +666,10 @@ class StudyModel:
                 item_idx = days // 7
             else:
                 return []
+            item_idx += offset
             if not repeat:
-                if item_idx >= len(filtered):
+                if item_idx >= len(rotation):
                     return []
-                return [filtered[item_idx]]
+                return [rotation[item_idx]]
             else:
-                return [filtered[item_idx % len(filtered)]]
+                return [rotation[item_idx % len(rotation)]]
