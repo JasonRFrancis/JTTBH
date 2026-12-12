@@ -6,12 +6,15 @@
 {% endblock %}
 
 {% block content %}
-<header>
-  <h1>Edit Scripture</h1>
-  <a href="{{ url_for('scripture.index', username=username) }}" class="btn btn--secondary btn--sm">← Back</a>
+<article class="scripture">
+<header class="page-header">
+  <h2>Edit Scripture</h2>
+  <nav aria-label="Scripture navigation">
+    <a href="{{ url_for('scripture.index', username=username) }}">All scriptures</a>
+  </nav>
 </header>
 
-<section class="widget">
+<section class="scripture-form">
   <form method="post"
         action="{{ url_for('scripture.update', username=username, scripture_id=scripture.scriptureID) }}">
     <div class="form-field">
@@ -20,7 +23,7 @@
         <input type="text" id="reference" name="reference" required
                value="{{ scripture.reference }}"
                autocomplete="off">
-        <button type="button" id="fetch-btn" class="btn btn--secondary btn--sm">Fetch Text</button>
+        <button type="button" id="fetch-btn" class="btn btn--secondary btn--sm">Fetch text</button>
       </div>
       <span class="form-note" id="fetch-status"></span>
     </div>
@@ -58,10 +61,14 @@
     </fieldset>
 
     <div class="form-actions">
-      <button type="submit" class="btn btn--primary">Save Changes</button>
+      <button type="submit" class="btn btn--primary">Save</button>
+      <button type="submit" class="btn-danger btn-delete" formnovalidate
+              formaction="{{ url_for('scripture.delete', username=username, scripture_id=scripture.scriptureID) }}"
+              onclick="return confirm('Delete this scripture?')">Delete</button>
     </div>
   </form>
 </section>
+</article>
 {% endblock %}
 
 {% block js %}

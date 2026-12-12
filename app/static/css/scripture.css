@@ -1,154 +1,182 @@
-/* =====================================================================
+/* ============================================================
    Scripture feature styles
-   ===================================================================== */
+   Mobile-first. Plain values only: the old --space-*, --radius*,
+   --color-surface/-muted/-primary/-error/-success variables were
+   never defined in base.css.
+   ============================================================ */
 
-/* --- Index ---------------------------------------------------------- */
+/* article.scripture, not .scripture: body.scripture sets the area accent */
+article.scripture { padding-bottom: 3rem; }
 
-.scripture-header {
-  display: flex;
+/* Lists and forms stay a readable width under the full-width page header */
+article.scripture > section,
+article.scripture > p,
+article.scripture > .review-shell { max-width: 42rem; }
+
+article.scripture .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.scripture-empty { color: #888; padding: 1.5rem 0; }
+
+/* ── Mode badges ─────────────────────────────────────────── */
+/* Filled = due today, outlined = scheduled later */
+.badge {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 1px solid #bbb;
+  color: #888;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: default;
+}
+.badge abbr { text-decoration: none; }
+
+.badge--due {
+  background: var(--accent-scripture);
+  border-color: var(--accent-scripture);
+  color: #fff;
 }
 
-.scripture-actions {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+.scripture-legend {
+  font-size: 0.8rem;
+  color: #666;
+  margin-bottom: 0.5rem;
 }
+.scripture-legend .badge { margin-right: 0.15rem; }
 
-.scripture-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
-  gap: var(--space-4);
-}
-
+/* ── List ────────────────────────────────────────────────── */
+/* One row per scripture, separated by hairlines: reference, modes, Edit.
+   The summary drops to its own row underneath. */
 .scripture-card {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  background: var(--color-surface);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  column-gap: 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #e5e5e5;
 }
+.scripture-card:last-child { border-bottom: none; }
 
-.scripture-card__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.scripture-card__ref {
-  font-size: 1.05rem;
-  font-weight: 600;
+.scripture-card h3 {
+  font-size: 1.25rem;
+  line-height: 1.2;
   margin: 0;
 }
 
 .scripture-card__badges {
   display: flex;
-  gap: var(--space-1);
-  flex-shrink: 0;
+  gap: 0.2rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  font-size: 0.7rem;
-  font-weight: 700;
-  background: var(--color-border);
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
-.badge--due {
-  background: var(--oc-indigo-6);
-  color: #fff;
-}
+.scripture-card__edit { font-size: 0.85rem; }
 
 .scripture-card__summary {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  color: #666;
+  margin: 0.2rem 0 0;
+}
+
+/* ── Add / edit / bulk forms ─────────────────────────────── */
+.scripture-form .form-field {
+  display: block;
+  margin: 0 0 1rem;
+}
+
+.scripture-form label {
+  display: block;
   font-size: 0.875rem;
-  color: var(--color-text-muted);
-  margin: 0;
-  flex: 1;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
 }
 
-.scripture-card__footer {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: auto;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
+.scripture-form .form-note {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #888;
 }
+.scripture-form .form-field > .form-note { display: block; margin-top: 0.25rem; }
 
-/* --- Forms ---------------------------------------------------------- */
+.scripture-form input[type="text"],
+.scripture-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.25rem 0.4rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+.scripture-form textarea { resize: vertical; }
 
 .reference-row {
   display: flex;
-  gap: var(--space-2);
+  gap: 0.5rem;
   align-items: center;
 }
+.reference-row input { flex: 1; }
+.reference-row button { white-space: nowrap; }
 
-.reference-row input {
-  flex: 1;
+.scripture-form fieldset {
+  border: none;
+  border-top: 1px solid #e5e5e5;
+  margin: 1.5rem 0 0;
+  padding: 0.75rem 0 0;
+}
+.scripture-form legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0 0.5rem 0 0;
 }
 
-.check-label {
+/* Checkbox, then the mode name with its description underneath */
+.scripture-form .check-label {
   display: grid;
   grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-2) 0;
+  column-gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  font-weight: 400;
   cursor: pointer;
 }
-
-.check-label input[type="checkbox"] {
-  grid-row: 1 / 3;
-  width: 1.1rem;
-  height: 1.1rem;
-  margin: 0;
-  cursor: pointer;
-}
-
-.check-label .form-note {
-  grid-column: 2;
-  font-size: 0.78rem;
-  color: var(--color-text-muted);
-}
+.check-label input[type="checkbox"] { margin: 0; cursor: pointer; }
+.check-label .form-note { grid-column: 2; }
 
 .form-actions {
-  margin-top: var(--space-5);
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
 }
 
-/* --- Review shell --------------------------------------------------- */
+/* Delete sits at the far end of the row, away from Save */
+.btn-delete { margin-left: auto; }
 
-.review-shell {
-  max-width: 42rem;
-  margin: 0 auto;
-  padding: var(--space-4) 0;
-}
-
-/* Progress bar */
+/* ── Review ──────────────────────────────────────────────── */
 .review-progress {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .review-progress__bar {
   flex: 1;
-  height: 0.5rem;
-  background: var(--color-border);
-  border-radius: var(--radius);
+  height: 0.25rem;
+  background: #e5e5e5;
+  border-radius: 2px;
   overflow: hidden;
   position: relative;
 }
@@ -157,27 +185,23 @@
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--oc-indigo-6);
+  background: var(--accent-scripture);
   width: var(--pct, 0%);
   transition: width 300ms ease;
 }
 
 .review-progress__label {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  color: #666;
   white-space: nowrap;
 }
 
-/* Flash card */
 .flashcard {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  padding: var(--space-6);
-  min-height: 18rem;
+  border-top: 1px solid #e5e5e5;
+  padding: 1rem 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 1rem;
 }
 
 .flashcard__mode-label {
@@ -185,93 +209,74 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--oc-indigo-6);
+  color: #666;
 }
 
 .flashcard__prompt {
   font-size: 1.15rem;
   line-height: 1.55;
-  flex: 1;
+  min-height: 6rem;
   white-space: pre-wrap;
 }
 
-.flashcard__show-btn {
-  align-self: flex-start;
-}
+.flashcard__show-btn { align-self: flex-start; }
 
-/* Answer section */
 .flashcard__answer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 1rem;
 }
 
 .flashcard__answer-text {
   font-size: 1.05rem;
   line-height: 1.6;
   white-space: pre-wrap;
-  padding: var(--space-3);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  padding-left: 0.75rem;
+  border-left: 2px solid #ccc;
 }
+.flashcard__answer-text:empty { display: none; }
 
-/* Verbatim practice area */
 .flashcard__practice {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0.5rem;
 }
+.flashcard__practice button { align-self: flex-start; }
 
 .flashcard__practice-input {
   width: 100%;
-  font-family: var(--font-family);
+  box-sizing: border-box;
+  font-family: inherit;
   font-size: 1rem;
   line-height: 1.5;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
+  padding: 0.4rem 0.5rem;
   resize: vertical;
 }
 
-.flashcard__practice-input:focus {
-  outline: 3px solid var(--color-primary);
-  outline-offset: 2px;
-  border-color: var(--color-primary);
-}
-
-/* Grade buttons */
-.flashcard__grades {
+/* Grade buttons share one row */
+.flashcard__grades,
+.review-noscript-form {
   display: flex;
-  gap: var(--space-2);
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
+.grade-btn { flex: 1; min-width: 4.5rem; padding-top: 0.45rem; padding-bottom: 0.35rem; }
 
-.grade-btn {
-  flex: 1;
-  min-width: 5rem;
-  font-weight: 600;
-}
-
-.grade-btn--again { background: var(--color-error);   color: #fff; border-color: var(--color-error); }
-.grade-btn--hard  { background: var(--oc-orange-6);   color: #fff; border-color: var(--oc-orange-6); }
-.grade-btn--good  { background: var(--color-primary);  color: #fff; border-color: var(--color-primary); }
-.grade-btn--easy  { background: var(--color-success);  color: #fff; border-color: var(--color-success); }
-
-.grade-btn:hover { filter: brightness(1.1); }
-.grade-btn:active { filter: brightness(0.92); }
-
-/* Completion screen */
 .review-done {
-  text-align: center;
-  padding: var(--space-10) var(--space-4);
+  padding: 2rem 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
+  align-items: flex-start;
+  gap: 0.75rem;
 }
+.review-done h3 { font-size: 1.5rem; margin: 0; }
 
-.review-done h2 {
-  font-size: 1.5rem;
+/* No-JS fallback: one card after another, separated by hairlines */
+.review-noscript-card {
+  padding: 1rem 0;
+  border-top: 1px solid #e5e5e5;
 }
+.review-noscript-mode { font-size: 0.8rem; color: #666; margin-bottom: 0.4rem; }
+.review-noscript-prompt { font-size: 1.1rem; line-height: 1.5; white-space: pre-wrap; }
+.review-noscript-card details { margin: 0.5rem 0 0.75rem; }
+.review-noscript-card summary { cursor: pointer; font-size: 0.875rem; }
