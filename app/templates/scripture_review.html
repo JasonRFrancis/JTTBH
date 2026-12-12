@@ -6,20 +6,22 @@
 {% endblock %}
 
 {% block content %}
-{% if total == 0 %}
-<header>
-  <h1>Scripture Review</h1>
+<article class="scripture">
+<header class="page-header">
+  <h2>Review</h2>
+  <nav aria-label="Scripture navigation">
+    <a href="{{ url_for('scripture.index', username=username) }}">All scriptures</a>
+  </nav>
 </header>
-<section class="widget">
-  <p class="widget-empty">Nothing due for review. Check back later, or <a href="{{ url_for('scripture.add', username=username) }}">add more scriptures</a>.</p>
-  <p><a href="{{ url_for('scripture.index', username=username) }}" class="btn btn--secondary btn--sm">← Back to Scripture</a></p>
-</section>
+
+{% if total == 0 %}
+<p class="scripture-empty">Nothing due for review. Check back later, or <a href="{{ url_for('scripture.add', username=username) }}">add more scriptures</a>.</p>
 
 {% else %}
 
 {# No-JS fallback: render every card as a <details> with a grade form. JS hides this. #}
 <section class="review-noscript" id="review-noscript">
-  <h2>Scripture Review ({{ total }})</h2>
+  <p class="review-progress__label">{{ total }} due</p>
   {% for card in cards %}
   <article class="review-noscript-card">
     <p class="review-noscript-mode"><em>
@@ -65,7 +67,7 @@
     <div class="flashcard__prompt" id="card-prompt"></div>
 
     <button class="btn btn--secondary flashcard__show-btn" id="show-btn">
-      Show Answer
+      Show answer
     </button>
 
     <div class="flashcard__answer" id="card-answer" hidden>
@@ -75,7 +77,7 @@
         <textarea id="practice-input" class="flashcard__practice-input"
                   rows="4" placeholder="Type the scripture from memory…"></textarea>
         <button class="btn btn--secondary flashcard__reveal-btn" id="reveal-btn">
-          Reveal Text
+          Reveal text
         </button>
       </div>
 
@@ -92,13 +94,14 @@
 
   <!-- Completion screen (hidden until done) -->
   <section class="review-done" id="review-done" hidden>
-    <h2>Session complete!</h2>
+    <h3>Session complete</h3>
     <p id="done-summary"></p>
-    <a href="{{ url_for('scripture.index', username=username) }}" class="btn btn--primary">Back to Scripture</a>
+    <a href="{{ url_for('scripture.index', username=username) }}">Back to Scripture</a>
   </section>
 
 </div>
 {% endif %}
+</article>
 {% endblock %}
 
 {% block js %}

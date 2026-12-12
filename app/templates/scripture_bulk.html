@@ -6,12 +6,15 @@
 {% endblock %}
 
 {% block content %}
-<header>
-  <h1>Add Scriptures in Bulk</h1>
-  <a href="{{ url_for('scripture.index', username=username) }}" class="btn btn--secondary btn--sm">← Back</a>
+<article class="scripture">
+<header class="page-header">
+  <h2>Add in Bulk</h2>
+  <nav aria-label="Scripture navigation">
+    <a href="{{ url_for('scripture.index', username=username) }}">All scriptures</a>
+  </nav>
 </header>
 
-<section class="widget">
+<section class="scripture-form">
   <form method="post" action="{{ url_for('scripture.bulk_create', username=username) }}">
     <div class="form-field">
       <label for="references">References <span class="form-note">— one per line</span></label>
@@ -44,4 +47,5 @@
     </div>
   </form>
 </section>
+</article>
 {% endblock %}
