@@ -8,9 +8,11 @@
 
 {% block content %}
 <article class="media">
-  <header class="media-header">
-    <h1>Media Tools</h1>
-    <a href="{{ url_for('media.index', username=username) }}">&larr; Media</a>
+  <header class="page-header">
+    <h2>Tools</h2>
+    <nav aria-label="Media navigation">
+      <a href="{{ url_for('media.index', username=username) }}">Media</a>
+    </nav>
   </header>
 
   <section aria-labelledby="steam-heading">
