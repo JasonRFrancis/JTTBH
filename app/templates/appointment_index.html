@@ -6,13 +6,11 @@
 
 {% block content %}
 <article class="appointment">
-  <header>
-    <h1>Appointments</h1>
-    <p class="subtitle">Manage your public booking pages.</p>
+  <header class="page-header">
+    <h2>Appointments</h2>
   </header>
 
-  <section class="appointment-list">
-    <h2>Your Appointment Types</h2>
+  <section class="appointment-list" aria-label="Appointment types">
     {% if appointments %}
     <ul class="appointment-items">
       {% for appt in appointments %}
@@ -40,12 +38,8 @@
       {% endfor %}
     </ul>
     {% else %}
-    <p class="empty-state">No appointment types configured. Full scheduling implementation coming soon.</p>
+    <p class="empty-state">No appointment types yet. Public booking pages, with time blocks, invitations and email confirmations, are coming soon.</p>
     {% endif %}
-  </section>
-
-  <section class="appointment-coming-soon">
-    <p><em>Full appointment scheduling (time blocks, invitations, email confirmations) is coming soon.</em></p>
   </section>
 </article>
 {% endblock %}
