@@ -5,9 +5,13 @@
 {% block js %}<script src="{{ url_for('static', filename='js/quote.js') }}" defer></script>{% endblock %}
 
 {% block content %}
-<header class="quote-header">
-  <h1>Quotes</h1>
-  <a href="{{ url_for('quote.add', username=username) }}" class="btn-add">+ Add Quote</a>
+<article class="quote">
+<header class="page-header">
+  <h2>Quotes</h2>
+  <nav aria-label="Quote navigation">
+    <a href="{{ url_for('quote.add', username=username) }}">Add</a> ·
+    <a href="#bookmarklet-heading">Bookmarklet</a>
+  </nav>
 </header>
 
 {% if all_tags %}
@@ -74,13 +78,10 @@
           </div>
           <div class="quote-edit-actions">
             <button type="submit" class="btn-save">Save</button>
+            <button type="submit" class="btn-delete" formnovalidate
+                    formaction="{{ url_for('quote.delete', username=username, quote_id=q.quoteID) }}"
+                    onclick="return confirm('Delete this quote?')">Delete</button>
           </div>
-        </form>
-        <form method="post"
-              action="{{ url_for('quote.delete', username=username, quote_id=q.quoteID) }}"
-              class="quote-delete-form"
-              onsubmit="return confirm('Delete this quote?')">
-          <button type="submit" class="btn-delete">Delete</button>
         </form>
       </details>
     </article>
@@ -102,4 +103,5 @@
   <a href="{{ bm_js }}" class="bookmarklet-link">📌 Save Quote</a>
   <p class="bookmarklet-note">Right-click → Bookmark Link, or drag to your bookmarks bar.</p>
 </section>
+</article>
 {% endblock %}

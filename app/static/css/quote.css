@@ -3,84 +3,61 @@
    Mobile-first
    ============================================================ */
 
-/* ── Header ─────────────────────────────────────────────── */
-.quote-header {
-  display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
+/* article.quote, not .quote: body.quote sets the area accent */
+article.quote { padding-bottom: 3rem; }
 
-.quote-header h1 {
-  margin: 0;
-}
-
-.btn-add,
-.btn-cancel {
-  font-size: 0.875rem;
-  color: var(--color-link, #1a73e8);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.btn-add:hover,
-.btn-cancel:hover {
-  text-decoration: underline;
-}
+/* Lists and forms stay a readable width under the full-width page header */
+article.quote > section,
+article.quote > nav { max-width: 42rem; }
 
 /* ── Tag filter nav ──────────────────────────────────────── */
 .quote-tags-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-bottom: 1.25rem;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
 }
 
 .tag-pill {
   display: inline-block;
-  padding: 0.2rem 0.65rem;
+  padding: 0 0.55rem;
   border-radius: 999px;
-  border: 1px solid var(--color-border, #ddd);
+  border: 1px solid #ccc;
   font-size: 0.8rem;
-  color: var(--color-text-secondary, #555);
+  color: #555;
   text-decoration: none;
-  background: #fff;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
-.tag-pill:hover {
-  border-color: var(--color-link, #1a73e8);
-  color: var(--color-link, #1a73e8);
-}
+.tag-pill:hover { border-color: var(--accent-quote); }
 
-.tag-pill--active {
-  background: var(--color-link, #1a73e8);
-  border-color: var(--color-link, #1a73e8);
+.tag-pill--active,
+.tag-pill--active:hover {
+  background: var(--accent-quote);
+  border-color: var(--accent-quote);
   color: #fff;
 }
 
 /* ── Quote list ──────────────────────────────────────────── */
-.quote-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
+/* Quotes are separated by hairlines, not boxed cards. The meta line and
+   Edit share one row; an open Edit drops to its own full-width row. */
 .quote-card {
-  border: 1px solid var(--color-border, #e0e0e0);
-  border-radius: 6px;
-  padding: 1rem 1.1rem;
-  background: #fff;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #e5e5e5;
 }
+.quote-card:last-child { border-bottom: none; }
 
 /* ── Quote body ──────────────────────────────────────────── */
 .quote-body {
-  margin: 0 0 0.75rem;
-  padding-left: 1rem;
-  border-left: 3px solid var(--color-border, #ccc);
-  font-style: italic;
-  color: #222;
-  line-height: 1.6;
+  grid-column: 1 / -1;
+  margin: 0 0 0.35rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid #ccc;
+  line-height: 1.5;
   white-space: pre-wrap;
 }
 
@@ -88,72 +65,43 @@
 .quote-meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.75rem;
-  font-size: 0.82rem;
-  color: var(--color-text-secondary, #666);
-  margin-bottom: 0.5rem;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  padding-left: calc(0.75rem + 2px);
+  font-size: 0.8rem;
+  color: #666;
 }
 
-.quote-author {
-  font-weight: 600;
-  color: #333;
-}
-
-.quote-title {
-  font-style: italic;
-}
-
-.quote-source {
-  color: var(--color-link, #1a73e8);
-  text-decoration: none;
-}
-
-.quote-source:hover {
-  text-decoration: underline;
-}
+.quote-author { font-weight: 600; color: #333; }
+.quote-title  { font-style: italic; }
+.quote-source { color: inherit; }
 
 .quote-tag-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: 0.4rem;
 }
 
 .tag-chip {
-  display: inline-block;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: #f0f4ff;
-  border: 1px solid #c5d0f5;
-  font-size: 0.75rem;
-  color: #3a56c5;
+  color: inherit;
   text-decoration: none;
-  line-height: 1.5;
 }
-
-.tag-chip:hover {
-  background: #dde5ff;
-}
+.tag-chip::before { content: "#"; opacity: 0.6; }
+.tag-chip:hover { text-decoration: underline; }
 
 /* ── Inline edit ─────────────────────────────────────────── */
-.quote-edit {
-  margin-top: 0.5rem;
-  border-top: 1px solid var(--color-border, #eee);
-  padding-top: 0.5rem;
-}
-
 .quote-edit summary {
   font-size: 0.8rem;
-  color: var(--color-text-secondary, #888);
+  opacity: 0.7;
   cursor: pointer;
   list-style: none;
-  width: fit-content;
 }
 
 .quote-edit summary::-webkit-details-marker { display: none; }
 
-.quote-edit[open] summary {
-  margin-bottom: 0.75rem;
+.quote-edit[open] {
+  grid-column: 1 / -1;
+  margin: 0.5rem 0 0.25rem;
 }
 
 .quote-edit form label {
@@ -167,11 +115,9 @@
 .quote-edit form textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--color-border, #ccc);
-  border-radius: 4px;
-  font-size: 0.875rem;
+  padding: 0.25rem 0.4rem;
   font-family: inherit;
+  font-size: 0.9rem;
 }
 
 .quote-edit-actions {
@@ -180,48 +126,16 @@
   margin-top: 0.75rem;
 }
 
-.quote-delete-form {
-  margin-top: 0.5rem;
-}
-
-.btn-save {
-  padding: 0.35rem 0.85rem;
-  background: var(--color-link, #1a73e8);
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-
-.btn-save:hover {
-  opacity: 0.88;
-}
-
-.btn-delete {
-  padding: 0.3rem 0.7rem;
-  background: none;
-  color: #c0392b;
-  border: 1px solid #c0392b;
-  border-radius: 4px;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.btn-delete:hover {
-  background: #fdecea;
-}
+/* Delete sits at the far end of the row, away from Save */
+.btn-delete { margin-left: auto; }
 
 /* ── Empty state ─────────────────────────────────────────── */
 .quote-empty {
-  color: var(--color-text-secondary, #888);
+  color: #888;
   padding: 1.5rem 0;
 }
 
 /* ── Add form page ───────────────────────────────────────── */
-.quote-add-form {
-  max-width: 640px;
-}
 
 .quote-add-form label {
   display: block;
@@ -232,7 +146,7 @@
 
 .field-hint {
   font-weight: 400;
-  color: var(--color-text-secondary, #888);
+  color: #888;
   font-size: 0.8rem;
 }
 
@@ -240,11 +154,9 @@
 .quote-add-form textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--color-border, #ccc);
-  border-radius: 4px;
-  font-size: 0.9rem;
+  padding: 0.25rem 0.4rem;
   font-family: inherit;
+  font-size: 0.9rem;
 }
 
 .quote-add-form textarea {
@@ -260,7 +172,7 @@
 
 .btn-cancel-link {
   font-size: 0.875rem;
-  color: var(--color-text-secondary, #888);
+  color: #888;
   text-decoration: none;
 }
 
@@ -270,45 +182,40 @@
 
 /* ── Bookmarklet section ─────────────────────────────────── */
 .bookmarklet-section {
-  margin-top: 3rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--color-border, #eee);
-  max-width: 520px;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e5e5;
 }
 
 .bookmarklet-section h2 {
   font-size: 1rem;
   margin: 0 0 0.5rem;
+  /* Clear the sticky page header when jumped to from its nav */
+  scroll-margin-top: 10rem;
 }
 
 .bookmarklet-section p {
   font-size: 0.875rem;
-  color: var(--color-text-secondary, #555);
+  color: #555;
   margin: 0.4rem 0;
 }
 
 .bookmarklet-link {
   display: inline-block;
-  margin: 0.5rem 0;
-  padding: 0.4rem 0.9rem;
-  background: #fff3cd;
-  border: 1px solid #f0c040;
-  border-radius: 4px;
+  margin: 0.25rem 0;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid var(--accent-quote);
+  border-radius: 999px;
   font-size: 0.875rem;
-  color: #5a4000;
+  color: var(--accent-quote);
   text-decoration: none;
   cursor: grab;
   user-select: none;
 }
 
-.bookmarklet-link:hover {
-  background: #ffe89a;
-}
-
 .bookmarklet-note {
   font-size: 0.78rem;
-  color: var(--color-text-secondary, #999);
-  margin-top: 0.25rem;
+  color: #888;
 }
 
 /* Tag chips input widget */
@@ -328,8 +235,8 @@
   align-items: center;
   gap: 0.2rem;
   padding: 0.15rem 0.5rem;
-  background: var(--color-accent-light, #e8f0fe);
-  color: var(--color-accent, #1a73e8);
+  background: #eee;
+  color: #333;
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 500;
@@ -347,7 +254,7 @@
   border: none;
   outline: none;
   padding: 0;
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   flex: 1;
   min-width: 80px;
   background: transparent;
