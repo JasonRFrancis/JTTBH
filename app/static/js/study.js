@@ -250,7 +250,7 @@
         items.forEach(s => {
           rows.push(
             `<li class="preview-row">` +
-            `<span class="preview-date">${fmtDate(dateIso)}</span>` +
+            `<time class="preview-date" datetime="${dateIso}">${fmtDate(dateIso)}</time> ` +
             `<span class="preview-item-title">${esc(s.title)}` +
             (s.author ? `<span class="preview-author"> — ${esc(s.author)}</span>` : '') +
             `</span></li>`
@@ -264,7 +264,7 @@
       }
 
       out.innerHTML =
-        `<p class="preview-meta">${filtered.length} item${filtered.length === 1 ? '' : 's'} in rotation</p>` +
+        `<p class="preview-meta">${base.length} item${base.length === 1 ? '' : 's'} in rotation${offset > 0 ? `, starting at #${offset + 1}` : ''}</p>` +
         `<ul class="preview-list-live" role="list">${rows.join('')}</ul>`;
     }
 
