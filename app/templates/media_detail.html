@@ -8,11 +8,14 @@
 
 {% block content %}
 <article class="media media-detail">
-  <header class="media-header">
-    <a href="{{ url_for('media.index', username=username) }}">&larr; Media</a>
-    <h1>{{ item.title }}</h1>
-    {% if item.creator %}<p class="media-creator">{{ item.creator }}</p>{% endif %}
+  <header class="page-header">
+    <h2>{{ item.title }}</h2>
+    <nav aria-label="Media navigation">
+      <a href="{{ url_for('media.index', username=username) }}">Media</a> ·
+      <a href="{{ url_for('media.settings', username=username) }}">Tools</a>
+    </nav>
   </header>
+  {% if item.creator %}<p class="media-creator">{{ item.creator }}</p>{% endif %}
 
   <div class="detail-meta">
     {% if item.cover_url %}
@@ -76,7 +79,7 @@
         </div>
         <div class="field-row">
           <button type="submit">Save</button>
-          <button type="button" formaction="{{ url_for('media.delete_item', username=username, media_id=item.mediaID) }}"
+          <button type="submit" formaction="{{ url_for('media.delete_item', username=username, media_id=item.mediaID) }}"
                   formmethod="post" onclick="return confirm('Remove?')">Remove</button>
         </div>
       </form>

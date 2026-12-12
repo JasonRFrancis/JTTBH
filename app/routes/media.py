@@ -227,7 +227,7 @@ def index(username: str):
 
     return render_template('media_index.html',
                            username=username,
-                           area='book',
+                           area='media',
                            grouped=grouped,
                            kind_order=KIND_ORDER,
                            kind_labels=KIND_LABELS,
@@ -254,7 +254,7 @@ def detail(username: str, media_id: str):
 
     return render_template('media_detail.html',
                            username=username,
-                           area='book',
+                           area='media',
                            item=item,
                            episodes=episodes,
                            by_season=dict(sorted(by_season.items(), key=lambda x: (x[0] is None, x[0]))),
@@ -460,7 +460,7 @@ def settings(username: str):
     user_id = session['user_id']
     return render_template('media_settings.html',
                            username=username,
-                           area='book',
+                           area='media',
                            steam_id=_get_pref(user_id, 'steam_id'),
                            steam_api_key=_get_pref(user_id, 'steam_api_key'))
 
