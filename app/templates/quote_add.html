@@ -5,9 +5,12 @@
 {% block js %}<script src="{{ url_for('static', filename='js/quote.js') }}" defer></script>{% endblock %}
 
 {% block content %}
-<header class="quote-header">
-  <h1>Save Quote</h1>
-  <a href="{{ url_for('quote.index', username=username) }}" class="btn-cancel">Cancel</a>
+<article class="quote">
+<header class="page-header">
+  <h2>Save Quote</h2>
+  <nav aria-label="Quote navigation">
+    <a href="{{ url_for('quote.index', username=username) }}">All quotes</a>
+  </nav>
 </header>
 
 <section class="quote-add-form">
@@ -60,4 +63,5 @@
   {% endfor %}
 </ul>
 {% endif %}
+</article>
 {% endblock %}
