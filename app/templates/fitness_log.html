@@ -4,20 +4,20 @@
 
 {% block content %}
 <article class="fitness fitness-log-view">
-  <header>
-    <h1>Workout Log</h1>
+  <header class="page-header">
+    <h2>Workout Log</h2>
     <nav aria-label="Fitness navigation">
-      <a href="{{ url_for('fitness.index', username=username) }}">Today</a>
-      <a href="{{ url_for('fitness.log', username=username) }}" aria-current="page">Log</a>
-      <a href="{{ url_for('fitness.exercises', username=username) }}">Exercises</a>
-      <a href="{{ url_for('fitness.settings', username=username) }}">Settings</a>
+      <a href="{{ url_for('fitness.index', username=username) }}">Today</a> ·
+      <a href="{{ url_for('fitness.log', username=username) }}" aria-current="page">Log</a> ·
+      <a href="{{ url_for('fitness.exercises', username=username) }}">Exercises</a> ·
+      <a href="{{ url_for('fitness.settings', username=username) }}">Settings</a> ·
       <a href="{{ url_for('fitness.export_csv', username=username) }}">Export CSV</a>
     </nav>
   </header>
 
   {% if logs %}
   <section aria-labelledby="history-heading">
-    <h2 id="history-heading">History</h2>
+    <h3 id="history-heading">History</h3>
     <ul class="log-list">
       {% for entry in logs %}
       <li class="log-entry">
@@ -69,7 +69,7 @@
 
   {% if weight_history %}
   <section aria-labelledby="weight-heading">
-    <h2 id="weight-heading">Body Weight</h2>
+    <h3 id="weight-heading">Body Weight</h3>
     <ul class="weight-list">
       {% for w in weight_history %}
       <li class="weight-entry">

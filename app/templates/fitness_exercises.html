@@ -4,12 +4,12 @@
 
 {% block content %}
 <article class="fitness fitness-exercises-page">
-  <header>
-    <h1>Exercises</h1>
+  <header class="page-header">
+    <h2>Exercises</h2>
     <nav aria-label="Fitness navigation">
-      <a href="{{ url_for('fitness.index', username=username) }}">Today</a>
-      <a href="{{ url_for('fitness.log', username=username) }}">Log</a>
-      <a href="{{ url_for('fitness.exercises', username=username) }}" aria-current="page">Exercises</a>
+      <a href="{{ url_for('fitness.index', username=username) }}">Today</a> ·
+      <a href="{{ url_for('fitness.log', username=username) }}">Log</a> ·
+      <a href="{{ url_for('fitness.exercises', username=username) }}" aria-current="page">Exercises</a> ·
       <a href="{{ url_for('fitness.settings', username=username) }}">Settings</a>
     </nav>
   </header>
@@ -76,7 +76,7 @@
 
   {# ── Exercise Catalog ──────────────────────────────────────────────── #}
   <section aria-labelledby="catalog-heading">
-    <h2 id="catalog-heading">Exercise Catalog</h2>
+    <h3 id="catalog-heading">Exercise Catalog</h3>
 
     {% if not exercises %}
     <p class="empty-state">No exercises yet. Use the form above to add one.</p>
@@ -90,7 +90,7 @@
 
     {% if ex.muscle_group != ns.prev_group %}
     {% set ns.prev_group = ex.muscle_group %}
-    <h3 class="muscle-group-heading">{{ ex.muscle_group or 'Other' }}</h3>
+    <h4 class="muscle-group-heading">{{ ex.muscle_group or 'Other' }}</h4>
     {% endif %}
 
     <div class="ex-item">
@@ -100,6 +100,26 @@
           <span class="badge ex-type-badge ex-type-{{ ex.exercise_type }}">{{ ex.exercise_type }}</span>
           {% if ex.equipment_type %}<span class="badge">{{ ex.equipment_type }}</span>{% endif %}
         </div>
+        {# Day assignment (only when active program exists) #}
+        {% if program %}
+        {% set assigned_days = ex.days | map(attribute='day_of_week') | list %}
+        <div class="ex-days">
+          <span class="ex-days-label">Days:</span>
+          {% for d in dow_order %}
+          <form method="post"
+                action="{{ url_for('fitness.program_exercise_day_toggle', username=username) }}"
+                class="inline-form day-toggle-form">
+            <input type="hidden" name="exercise_id" value="{{ ex.exerciseID }}">
+            <input type="hidden" name="day_of_week" value="{{ d }}">
+            <button type="submit" class="day-chip{% if d in assigned_days %} day-chip--on{% endif %}"
+                    aria-pressed="{{ 'true' if d in assigned_days else 'false' }}"
+                    title="{{ day_names[d] }}">
+              {{ day_abbr[d] }}
+            </button>
+          </form>
+          {% endfor %}
+        </div>
+        {% endif %}
         <div class="ex-item-actions">
           <form method="post"
                 action="{{ url_for('fitness.exercise_delete', username=username, exercise_id=ex.exerciseID) }}"
@@ -108,27 +128,6 @@
           </form>
         </div>
       </div>
-
-      {# Day assignment (only when active program exists) #}
-      {% if program %}
-      {% set assigned_days = ex.days | map(attribute='day_of_week') | list %}
-      <div class="ex-days">
-        <span class="ex-days-label">Days:</span>
-        {% for d in dow_order %}
-        <form method="post"
-              action="{{ url_for('fitness.program_exercise_day_toggle', username=username) }}"
-              class="inline-form day-toggle-form">
-          <input type="hidden" name="exercise_id" value="{{ ex.exerciseID }}">
-          <input type="hidden" name="day_of_week" value="{{ d }}">
-          <button type="submit" class="day-chip{% if d in assigned_days %} day-chip--on{% endif %}"
-                  aria-pressed="{{ 'true' if d in assigned_days else 'false' }}"
-                  title="{{ day_names[d] }}">
-            {{ day_abbr[d] }}
-          </button>
-        </form>
-        {% endfor %}
-      </div>
-      {% endif %}
 
       {# Edit form #}
       <details class="edit-exercise-form">
@@ -197,7 +196,7 @@
   {# ── Day Schedule / Reorder ────────────────────────────────────────── #}
   {% if program and schedule %}
   <section aria-labelledby="reorder-heading">
-    <h2 id="reorder-heading">Day Schedule — {{ program.name }}</h2>
+    <h3 id="reorder-heading">Day Schedule — {{ program.name }}</h3>
     <p class="field-hint">Reorder exercises within each day. This order is reflected on the recording page.</p>
 
     <div class="day-tabs" role="tablist">
