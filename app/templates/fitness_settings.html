@@ -4,19 +4,19 @@
 
 {% block content %}
 <article class="fitness fitness-settings">
-  <header>
-    <h1>Fitness Settings</h1>
+  <header class="page-header">
+    <h2>Fitness Settings</h2>
     <nav aria-label="Fitness navigation">
-      <a href="{{ url_for('fitness.index', username=username) }}">Today</a>
-      <a href="{{ url_for('fitness.log', username=username) }}">Log</a>
-      <a href="{{ url_for('fitness.exercises', username=username) }}">Exercises</a>
+      <a href="{{ url_for('fitness.index', username=username) }}">Today</a> ·
+      <a href="{{ url_for('fitness.log', username=username) }}">Log</a> ·
+      <a href="{{ url_for('fitness.exercises', username=username) }}">Exercises</a> ·
       <a href="{{ url_for('fitness.settings', username=username) }}" aria-current="page">Settings</a>
     </nav>
   </header>
 
   {# ── Program list ──────────────────────────────────────────────────── #}
   <section aria-labelledby="programs-heading">
-    <h2 id="programs-heading">Programs</h2>
+    <h3 id="programs-heading">Programs</h3>
 
     {% if programs %}
     <ul class="program-list">
@@ -71,7 +71,7 @@
   {# ── Day schedule editor ───────────────────────────────────────────── #}
   {% if selected and schedule is not none %}
   <section aria-labelledby="schedule-heading">
-    <h2 id="schedule-heading">{{ selected.name }} — Schedule</h2>
+    <h3 id="schedule-heading">{{ selected.name }} — Schedule</h3>
 
     <div class="day-tabs" role="tablist">
       {% for d in dow_order %}
@@ -91,7 +91,7 @@
          class="day-panel{% if not loop.first %} day-panel--hidden{% endif %}"
          data-day="{{ d }}">
 
-      <h3>{{ day_names[d] }}</h3>
+      <h4>{{ day_names[d] }}</h4>
 
       {# Exercise list for this day #}
       {% set day_exercises = schedule[d] %}
@@ -304,7 +304,7 @@
   </section>
 
   <section aria-labelledby="catalog-heading">
-    <h2 id="catalog-heading">Exercise Catalog</h2>
+    <h3 id="catalog-heading">Exercise Catalog</h3>
     <details class="create-form">
       <summary>+ New Exercise</summary>
       <form method="post" action="{{ url_for('fitness.exercise_create', username=username) }}">

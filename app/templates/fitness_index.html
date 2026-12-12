@@ -4,23 +4,18 @@
 
 {% block content %}
 <article class="fitness">
-  <header>
-    <h1>
-      Fitness
-      <span class="day-label">{{ day_name }}</span>
-      {% if location %}
-      <span class="location-badge location-{{ location }}">{{ location }}</span>
-      {% endif %}
-    </h1>
-    <div class="date-nav">
-      <a href="{{ url_for('fitness.index', username=username, date_str=prev_date.isoformat()) }}" class="date-nav-btn" aria-label="Previous day">←</a>
-      <time datetime="{{ viewed_date.isoformat() }}">{{ viewed_date.strftime('%B %-d, %Y') }}</time>
-      <a href="{{ url_for('fitness.index', username=username, date_str=next_date.isoformat()) }}" class="date-nav-btn" aria-label="Next day">→</a>
-    </div>
+  <header class="page-header">
+    <h2>Fitness</h2>
+    <nav class="date" aria-label="Date navigation">
+      <a class="btn-nav" href="{{ url_for('fitness.index', username=username, date_str=prev_date.isoformat()) }}" aria-label="Previous day">&#x2B05;</a>
+      <time datetime="{{ viewed_date.isoformat() }}">{{ viewed_date|format_day }}</time>
+      {% if location %}<span class="location">{{ location }}</span>{% endif %}
+      <a class="btn-nav" href="{{ url_for('fitness.index', username=username, date_str=next_date.isoformat()) }}" aria-label="Next day">&#x2B95;</a>
+    </nav>
     <nav aria-label="Fitness navigation">
-      <a href="{{ url_for('fitness.index', username=username) }}" {% if viewed_date == today %}aria-current="page"{% endif %}>Today</a>
-      <a href="{{ url_for('fitness.log', username=username) }}">Log</a>
-      <a href="{{ url_for('fitness.exercises', username=username) }}">Exercises</a>
+      <a href="{{ url_for('fitness.index', username=username) }}"{% if viewed_date == today %} aria-current="page"{% endif %}>Today</a> ·
+      <a href="{{ url_for('fitness.log', username=username) }}">Log</a> ·
+      <a href="{{ url_for('fitness.exercises', username=username) }}">Exercises</a> ·
       <a href="{{ url_for('fitness.settings', username=username) }}">Settings</a>
     </nav>
   </header>
@@ -28,7 +23,7 @@
   {# ── Body weight ─────────────────────────────────────────────────────── #}
   {% if not weight_days or day_of_week|string in weight_days %}
   <section class="body-weight" aria-labelledby="bw-heading">
-    <h2 id="bw-heading">Body Weight</h2>
+    <h3 id="bw-heading">Body Weight</h3>
     <form class="bw-form" id="bw-form" method="post"
           action="{{ url_for('fitness.weight_post', username=username) }}"
           aria-label="Log body weight">
@@ -61,7 +56,7 @@
   {% else %}
   {% if injury %}
   <section class="injury-banner" aria-labelledby="injury-heading">
-    <h2 id="injury-heading">Injury mode</h2>
+    <h3 id="injury-heading">Injury mode</h3>
     <p>{{ injury.value }} · since {{ injury.created|format_day }}. Your scheduled program is paused; add anything you can still do below.</p>
     <form method="post" action="{{ url_for('fitness.injury_delete', username=username) }}">
       <button type="submit">I'm recovered — resume program</button>
@@ -78,7 +73,7 @@
   {# ── Exercises ───────────────────────────────────────────────────────── #}
   {% else %}
   <section class="exercises" aria-labelledby="exercises-heading">
-    <h2 id="exercises-heading">{{ program.name }}</h2>
+    <h3 id="exercises-heading">{{ program.name }}</h3>
 
     {% for ex in exercises %}
     {% set t = ex.exercise_type %}
@@ -112,17 +107,6 @@
         </div>
       </header>
 
-      {% if ex.notes %}
-      <p class="adj ex-notes" title="Setup">{{ ex.notes }}</p>
-      {% endif %}
-
-      {% if ex.description %}
-      <details class="form-cue">
-        <summary>Form</summary>
-        <p>{{ ex.description }}</p>
-      </details>
-      {% endif %}
-
       {# Prescription ─────────────────────────────────────────────────── #}
       {% if is_cardio %}
       <p class="prescription">
@@ -140,6 +124,17 @@
         {% if ex.recommended_reps %} × {{ ex.recommended_reps }} reps{% endif %}
         {% if ex.recommended_weight %} @ {{ ex.recommended_weight|int }} lbs{% endif %}
       </p>
+      {% endif %}
+
+      {% if ex.notes %}
+      <p class="ex-notes" title="Setup">{{ ex.notes }}</p>
+      {% endif %}
+
+      {% if ex.description %}
+      <details class="form-cue">
+        <summary>Form</summary>
+        <p>{{ ex.description }}</p>
+      </details>
       {% endif %}
 
       {# Two most recent previous sessions ───────────────────────────────── #}
@@ -313,7 +308,7 @@
   {# ── Skipped today ───────────────────────────────────────────────────── #}
   {% if skipped %}
   <section class="day-skipped" aria-labelledby="skipped-heading">
-    <h2 id="skipped-heading">Skipped</h2>
+    <h3 id="skipped-heading">Skipped</h3>
     <ul>
       {% for ex in skipped %}
       <li>
@@ -332,7 +327,7 @@
 
   {# ── Add to this day ─────────────────────────────────────────────────── #}
   <section class="day-add" aria-labelledby="day-add-heading">
-    <h2 id="day-add-heading">Add for {{ viewed_date|format_day }}</h2>
+    <h3 id="day-add-heading">Add for {{ viewed_date|format_day }}</h3>
     <form method="post" action="{{ url_for('fitness.day_update', username=username) }}">
       <input type="hidden" name="log_date" value="{{ viewed_date.isoformat() }}">
       <input type="hidden" name="action" value="add">
@@ -374,7 +369,7 @@
 
   {# ── Session Notes ───────────────────────────────────────────────────────── #}
   <section class="fitness-notes" aria-labelledby="notes-heading">
-    <h2 id="notes-heading">Session Notes</h2>
+    <h3 id="notes-heading">Session Notes</h3>
     <form method="post" action="{{ url_for('fitness.log_notes_post', username=username) }}">
       <input type="hidden" name="log_date" value="{{ viewed_date.isoformat() }}">
       <textarea name="notes" rows="3" placeholder="Add notes for this session…">{{ todays_log.notes if todays_log and todays_log.notes else '' }}</textarea>
