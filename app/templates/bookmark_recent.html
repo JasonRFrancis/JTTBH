@@ -2,13 +2,15 @@
 {% block title %}Recent Bookmarks{% endblock %}
 {% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bookmark.css') }}?v={{ asset_v }}">{% endblock %}
 
+{% set area = 'bookmark' %}
+
 {% block content %}
 <article class="bookmark">
-  <header class="bm-header">
-    <h1>Recent</h1>
-    <nav class="bm-nav">
-      <a href="{{ url_for('bookmark.index', username=username) }}">All</a>
-      <a href="{{ url_for('bookmark.read_later', username=username) }}">Read Later</a>
+  <header class="page-header">
+    <h2>Recent</h2>
+    <nav aria-label="Bookmark navigation">
+      <a href="{{ url_for('bookmark.index', username=username) }}">All</a> ·
+      <a href="{{ url_for('bookmark.read_later', username=username) }}">Read&nbsp;Later</a>
     </nav>
   </header>
 
