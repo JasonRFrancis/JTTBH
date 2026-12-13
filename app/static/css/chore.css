@@ -1,0 +1,66 @@
+/* ============================================================
+   Chore feature styles. Mobile-first.
+   ============================================================ */
+
+/* article.chore, not .chore: body.chore sets the area accent */
+article.chore { padding-bottom: 3rem; }
+
+/* Lists stay a readable width under the full-width page header */
+article.chore > section,
+article.chore > p { max-width: 42rem; }
+
+.chore-household { margin: -1rem 0 1rem; color: #666; }
+
+.chore-today { margin-bottom: 1.5rem; }
+
+.chore-today h3 {
+  font-size: 1.5rem;
+  margin: 0 0 0.5rem;
+}
+.chore-count { color: #888; }
+
+.chore-empty { color: #888; margin: 0.5rem 0; }
+
+/* One row per chore, hairline separated: name, list on the right, description under */
+.chore-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.chore-all details[open] { margin-bottom: 1.5rem; }
+.chore-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+.chore-name { margin-right: auto; }
+.chore-list-name { font-size: 0.8rem; color: #888; }
+.chore-description {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+/* Collapsible sections */
+.chore-all,
+.chore-invite { margin-bottom: 1rem; }
+article.chore summary { cursor: pointer; color: #555; }
+article.chore details[open] > summary { margin-bottom: 0.5rem; }
+.chore-invite p { margin: 0.5rem 0; }
+
+/* The long invite URL lives in a read-only field instead of wrapping across the page */
+.chore-invite-link {
+  display: flex;
+  gap: 0.5rem;
+}
+.chore-invite-link input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #ccc;
+  color: #555;
+}
