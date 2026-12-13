@@ -14,6 +14,7 @@ from app.models.recipe_model import RecipeModel
 from app.services.off_client import to_grams
 from app.services.recipe_extract import (
     REASONS, describe_fetch_error, extract_and_save, fetch_recipe, fill_missing, is_link_only,
+    parse_recipe_text, save_extracted,
 )
 from app.services.decorators import (
     PERM_RECIPE,
@@ -372,6 +373,25 @@ def extract_one(username: str, recipe_id: str):
         return redirect(url_for('recipe.detail', username=username, recipe_id=recipe_id))
     flash(f"Couldn't read the recipe from the link: {message}", 'warning')
     return redirect(url_for('recipe.review', username=username))
+
+
+@recipe_bp.route('/extract/paste/post/<recipe_id>', methods=['POST'])
+@login_required
+@permission_required_read(PERM_RECIPE)
+@permission_required_write(PERM_RECIPE)
+def extract_paste(username: str, recipe_id: str):
+    """For sites that block the server: the person copies the recipe from their browser and pastes it here."""
+    recipe = RecipeModel.get_recipe(recipe_id, session['user_id'])
+    if not recipe:
+        abort(404)
+    extracted = parse_recipe_text(request.form.get('text', ''), lenient=True)
+    status, message = save_extracted(recipe, session['user_id'], extracted, source_label='pasted text')
+    if status == 'not_recipe':
+        flash("Couldn't find ingredients or steps in the pasted text. Put each ingredient and each step on its own line.", 'warning')
+        return redirect(url_for('recipe.review_item', username=username, recipe_id=recipe_id))
+    flash(f'Filled in from the pasted text ({message}).' if status == 'filled' else message,
+          'success' if status == 'filled' else 'warning')
+    return redirect(url_for('recipe.detail', username=username, recipe_id=recipe_id))
 
 
 @recipe_bp.route('/extract/batch/post', methods=['POST'])

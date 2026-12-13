@@ -246,3 +246,42 @@ class TestPageParsing:
         from app.services.recipe_extract import classify_fetch_error
         from app.services.url_guard import UnsafeURLError
         assert classify_fetch_error(UnsafeURLError('Could not resolve www.honeygheeandme.com.'))[0] == 'dead'
+
+
+class TestPlainTextRecipes:
+    """Old blog posts (Bajio Sweet Rice) and text pasted from sites that block the server."""
+
+    def test_blogger_post_with_text_headings(self):
+        # Shape of excellenteats.blogspot.com: <br>-separated lines, some items are links
+        from app.services.recipe_extract import parse_recipe_html
+        html = '''<nav>Home | Recipes</nav><div class="post-body">Just like Cafe Bajio!<br><br>
+          <b>Ingredients</b><br>1/2-1 tablespoon vegetable oil<br>1 1/3 cups <a href="/rice">white rice</a><br>
+          3 cups chicken broth<br><br><b>Directions</b><br>Put a little oil in the pan.<br><br>
+          Add the <a href="/rice">rice</a> and brown it.<br></div><div class="post-footer">Posted by Rachel</div>'''
+        r = parse_recipe_html(html)
+        assert [(i['amount'], i['unit'], i['item']) for i in r['ingredients']] == [
+            ('0.5-1', 'tbsp', 'vegetable oil'), ('1.33333', 'cup', 'white rice'), ('3', 'cup', 'chicken broth')]
+        assert r['directions'] == ['Put a little oil in the pan.', 'Add the rice and brown it.']
+
+    def test_article_mentioning_food_is_not_a_recipe(self):
+        # '27 Ways to Reduce Stress' must still land in Not a recipe page
+        from app.services.recipe_extract import parse_recipe_html
+        html = '<article><h1>27 Ways to Reduce Stress</h1><p>Eat ingredients like kale.</p><p>Directions to the park.</p></article>'
+        assert not parse_recipe_html(html).get('ingredients')
+
+    def test_steps_stop_at_blog_footer(self):
+        from app.services.recipe_extract import parse_recipe_text
+        text = 'Ingredients\n1 cup rice\n2 cups water\nDirections\n1. Boil.\n2. Simmer.\nNotes:\nGreat with beans.\nPosted by Rachel'
+        assert parse_recipe_text(text)['directions'] == ['Boil.', 'Simmer.']
+
+    def test_pasted_text_without_headings(self):
+        from app.services.recipe_extract import parse_recipe_text
+        text = '2 lbs chicken thighs\n1 can coconut milk\nJuice of 1 lime\nAdd the coconut milk to the slow cooker.\nCook on LOW 4-6 hours.'
+        r = parse_recipe_text(text, lenient=True)
+        assert [i['item'] for i in r['ingredients']] == ['chicken thighs', 'coconut milk', 'Juice of 1 lime']
+        assert r['directions'] == ['Add the coconut milk to the slow cooker.', 'Cook on LOW 4-6 hours.']
+
+    def test_pasted_title_is_not_an_ingredient(self):
+        from app.services.recipe_extract import parse_recipe_text
+        r = parse_recipe_text('Crockpot Coconut Lime Chicken\nInstructions\nAdd everything.\nCook on LOW.', lenient=True)
+        assert 'ingredients' not in r and r['directions'] == ['Add everything.', 'Cook on LOW.']

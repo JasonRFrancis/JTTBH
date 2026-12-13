@@ -50,5 +50,17 @@
   </form>
   {% endif %}
   {% endif %}
+
+  {% if has_write_perm(32768) and (error or not changes.ingredients or not changes.directions) %}
+  <section class="recipe-section recipe-paste">
+    <h2>Paste the recipe instead</h2>
+    <p class="recipe-review-help">If the site won't let the server read it, open the <a href="{{ recipe.source }}" target="_blank" rel="noopener">page</a> in your browser, copy the ingredients and steps, and paste them here. One ingredient or step per line works best; "Ingredients" and "Directions" headings help.</p>
+    <form method="post" action="{{ url_for('recipe.extract_paste', username=username, recipe_id=recipe.recipeID) }}">
+      <label for="paste-text" class="visually-hidden">Recipe text</label>
+      <textarea id="paste-text" name="text" rows="12" required></textarea>
+      <button type="submit" class="btn-primary">Save pasted recipe</button>
+    </form>
+  </section>
+  {% endif %}
 </article>
 {% endblock %}

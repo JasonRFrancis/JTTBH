@@ -37,7 +37,7 @@
 {% set help = {
   'not_recipe': "The page loaded but has no recipe on it, and archive.org's copy doesn't either. Often a home page, an article, or a site link saved by mistake.",
   'dead': "The page or the whole site is gone, and archive.org has no usable copy.",
-  'blocked': "The site refused the request and archive.org has no usable copy. Open the link and add the recipe by hand, or try again later.",
+  'blocked': "The site refused the request and archive.org has no usable copy. Open one to paste the recipe from your browser, or try again later.",
   'partial': "Saved, but either the ingredients or the steps were missing on the page. Open the recipe to fill in the rest.",
   'error': "Something else went wrong reading the page.",
 } %}
@@ -53,7 +53,7 @@
         {% if has_write_perm(32768) %}
         <label class="recipe-review-pick"><input type="checkbox" name="recipe_id" value="{{ r.recipeID }}"{% if reason in ('not_recipe', 'dead') %} checked{% endif %}><span class="visually-hidden">Select {{ r.title }}</span></label>
         {% endif %}
-        <a href="{{ url_for('recipe.detail', username=username, recipe_id=r.recipeID) }}" class="recipe-title">{{ r.title }}</a>
+        <a href="{{ url_for('recipe.review_item', username=username, recipe_id=r.recipeID) }}" class="recipe-title">{{ r.title }}</a>
         <span class="recipe-meta">
           <a href="{{ r.source }}" target="_blank" rel="noopener">{{ r.source.split('/')[2] if r.source.count('/') >= 2 else r.source }}</a>
           <span title="{{ r.extract_error }}">{{ r.extract_error|truncate(70) }}</span>
