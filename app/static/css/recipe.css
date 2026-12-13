@@ -396,6 +396,7 @@
 .btn-search {
   padding: 0.45rem 1rem;
   background: #f3f4f6;
+  color: #374151;  /* base.css makes button text white, which vanished on this light button */
   border: 1px solid #d1d5db;
   border-radius: 6px;
   font-size: 0.9rem;
