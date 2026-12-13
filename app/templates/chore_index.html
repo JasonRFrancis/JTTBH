@@ -2,67 +2,56 @@
 
 {% block title %}Chores - jttbh{% endblock %}
 
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/chore.css') }}?v={{ asset_v }}">
+{% endblock %}
+
 {% set area = 'chore' %}
 
 {% block content %}
 <article class="chore">
-  <header class="chore-header">
-    <h1>Chores</h1>
+  <header class="page-header">
+    <h2>Chores</h2>
     <time datetime="{{ today.isoformat() }}">{{ day_name }}, {{ today.strftime('%B %-d') }}</time>
   </header>
 
   {% if not household %}
-  <section class="chore-no-household">
-    <p class="empty-state">You are not a member of any household. Household management coming soon.</p>
-  </section>
+  <p class="chore-empty">You are not a member of any household. Household management coming soon.</p>
   {% else %}
 
-  <section class="chore-household">
-    <p class="household-name">Household: <strong>{{ household.name }}</strong></p>
-  </section>
+  <p class="chore-household">{{ household.name }}</p>
 
-  {% if invite_token %}
-  <section class="chore-invite" aria-labelledby="invite-heading">
-    <h2 id="invite-heading">Invite Someone</h2>
-    <p>Share this link to invite someone to your household:</p>
-    <p class="invite-link">
-      <a href="{{ url_for('chore.join_household', username=username, token=invite_token, _external=True) }}"
-         class="invite-url">{{ url_for('chore.join_household', username=username, token=invite_token, _external=True) }}</a>
-    </p>
-  </section>
-  {% endif %}
-
-  <section class="chore-today">
-    <h2>Today's Chores <span class="count">({{ todays_chores | length }})</span></h2>
+  <section class="chore-today" aria-labelledby="chore-today-heading">
+    <h3 id="chore-today-heading">Today <span class="chore-count">{{ todays_chores | length }}</span></h3>
     {% if todays_chores %}
     <ul class="chore-list">
       {% for chore in todays_chores %}
       <li class="chore-item">
         <strong class="chore-name">{{ chore.name }}</strong>
-        {% if chore.description %}
-        <span class="chore-description"> &mdash; {{ chore.description }}</span>
-        {% endif %}
         <span class="chore-list-name">{{ chore.list_name }}</span>
+        {% if chore.description %}
+        <span class="chore-description">{{ chore.description }}</span>
+        {% endif %}
       </li>
       {% endfor %}
     </ul>
     {% else %}
-    <p class="empty-state">No chores scheduled for today.</p>
+    <p class="chore-empty">No chores scheduled for today.</p>
     {% endif %}
   </section>
 
   {% if all_chores %}
   <section class="chore-all">
     <details>
-      <summary>All Household Chores</summary>
+      <summary>All household chores ({{ all_chores | length }})</summary>
       <ul class="chore-list">
         {% for chore in all_chores %}
         <li class="chore-item">
           <strong class="chore-name">{{ chore.name }}</strong>
-          {% if chore.description %}
-          <span class="chore-description"> &mdash; {{ chore.description }}</span>
-          {% endif %}
           <span class="chore-list-name">{{ chore.list_name }}</span>
+          {% if chore.description %}
+          <span class="chore-description">{{ chore.description }}</span>
+          {% endif %}
         </li>
         {% endfor %}
       </ul>
@@ -70,6 +59,38 @@
   </section>
   {% endif %}
 
+  {% if invite_token %}
+  {% set invite_url = url_for('chore.join_household', username=username, token=invite_token, _external=True) %}
+  <section class="chore-invite">
+    <details>
+      <summary>Invite someone to this household</summary>
+      <p>Anyone with this link can join {{ household.name }}.</p>
+      <p class="chore-invite-link">
+        <input type="text" id="chore-invite-url" value="{{ invite_url }}" readonly
+               aria-label="Household invite link" onfocus="this.select()">
+        <button type="button" class="chore-invite-copy" data-copy="chore-invite-url" hidden>Copy</button>
+      </p>
+    </details>
+  </section>
+  {% endif %}
+
   {% endif %}
 </article>
+{% endblock %}
+
+{% block js %}
+<script>
+  // Copy button is hidden without JS; the read-only field still lets you select the link.
+  document.querySelectorAll('.chore-invite-copy').forEach(function (btn) {
+    if (!navigator.clipboard) return;
+    btn.hidden = false;
+    btn.addEventListener('click', function () {
+      var field = document.getElementById(btn.dataset.copy);
+      navigator.clipboard.writeText(field.value).then(function () {
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 2000);
+      });
+    });
+  });
+</script>
 {% endblock %}
