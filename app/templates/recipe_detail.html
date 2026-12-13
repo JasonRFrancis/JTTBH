@@ -27,6 +27,11 @@
       {% endif %}
     </p>
     {% endif %}
+    {% if link_only and has_write_perm(32768) %}
+    <p class="recipe-link-only">This recipe is only a link so far.
+      <a href="{{ url_for('recipe.review_item', username=username, recipe_id=recipe.recipeID) }}">Preview the recipe from the page</a>
+    </p>
+    {% endif %}
     {% if has_write_perm(32768) %}
     <div class="recipe-detail-actions">
       <form method="post" action="{{ url_for('recipe.favorite_toggle', username=username, recipe_id=recipe.recipeID) }}" style="display:contents">

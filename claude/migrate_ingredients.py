@@ -32,7 +32,7 @@ def main():
 
     from app import create_app
     from app.services.database import db_manager
-    from app.services.recipe_utils import parse_ingredient_text, standardize_unit, parse_amount_input
+    from app.services.recipe_utils import parse_ingredient_text, standardize_unit, parse_amount_input, split_leading_unit
 
     app = create_app()
     with app.app_context():
@@ -81,21 +81,27 @@ def main():
                             new_ings.append(parsed)
                             changed = True
                         else:
-                            merged = {
-                                'amount': parsed['amount'],
-                                'unit': parsed['unit'] or standardize_unit(unit),
-                                'item': parsed['item'] if parsed['item'] else item,
-                                'note': parsed['note'] if parsed['note'] else note,
-                            }
-                            if merged != {'amount': amount, 'unit': unit, 'item': item, 'note': note}:
+                            merged = dict(
+                                ing,  # keep foodID / grams links
+                                amount=parsed['amount'],
+                                unit=parsed['unit'] or standardize_unit(unit),
+                                item=parsed['item'] if parsed['item'] else item,
+                                note=parsed['note'] if parsed['note'] else note,
+                            )
+                            if merged != ing:
                                 changed = True
                             new_ings.append(merged)
                     else:
                         # Already parsed: just standardise unit and normalise amount to decimal
                         new_unit = standardize_unit(unit)
                         new_amount = parse_amount_input(amount) if amount else ''
-                        merged = {'amount': new_amount, 'unit': new_unit, 'item': item, 'note': note}
-                        if merged != {'amount': amount, 'unit': unit, 'item': item, 'note': note}:
+                        new_item = item
+                        if new_amount and not new_unit:
+                            # Amount split off but unit left in the item: '2', '', 'cups flour'
+                            new_unit, new_item = split_leading_unit(item)
+                            new_item = new_item or item
+                        merged = dict(ing, amount=new_amount, unit=new_unit, item=new_item, note=note)
+                        if merged != ing:
                             changed = True
                         new_ings.append(merged)
 

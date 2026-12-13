@@ -113,7 +113,11 @@
         }
         const d = res.data;
         _fillField('title', d.title);
-        _fillField('type', d.type);
+        // A site's own category ('Main Course', 'Weeknight Dinner'…) only fills in when it
+        // matches one already in use, so extracting doesn't keep adding new categories.
+        const knownType = d.type && Array.from(document.querySelectorAll('#recipe-types option'))
+          .map(o => o.value).find(v => v.toLowerCase() === d.type.toLowerCase());
+        _fillField('type', knownType);
         _fillField('servings', d.servings);
         _fillField('prep_time', d.prep_time);
         _fillField('cook_time', d.cook_time);
@@ -445,5 +449,84 @@
       });
     }
   });
+
+  // ----------------------------------------------------------------
+  // Search: autocomplete. Without JS the form still submits to /search.
+  // ----------------------------------------------------------------
+  const searchForm = document.querySelector('.recipe-search-form[data-suggest-url]');
+  if (searchForm) {
+    const input = searchForm.querySelector('.recipe-search-input');
+    const list = searchForm.querySelector('.recipe-suggestions');
+    let items = [];
+    let active = -1;
+    let timer = null;
+    let seq = 0;
+
+    function close() {
+      list.innerHTML = '';
+      list.hidden = true;
+      items = [];
+      active = -1;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    }
+
+    function highlight(i) {
+      items.forEach((li, n) => li.setAttribute('aria-selected', n === i ? 'true' : 'false'));
+      active = i;
+      if (i >= 0) input.setAttribute('aria-activedescendant', items[i].id);
+      else input.removeAttribute('aria-activedescendant');
+    }
+
+    function render(results) {
+      close();
+      if (!results.length) return;
+      results.forEach((r, n) => {
+        const li = document.createElement('li');
+        li.id = 'recipe-suggestion-' + n;
+        li.setAttribute('role', 'option');
+        li.dataset.url = r.url;
+        const title = document.createElement('span');
+        title.className = 'recipe-suggestion-title';
+        title.textContent = r.title;
+        li.appendChild(title);
+        if (r.type) {
+          const type = document.createElement('span');
+          type.className = 'recipe-suggestion-type';
+          type.textContent = r.type;
+          li.appendChild(type);
+        }
+        // mousedown so it fires before the input's blur closes the list
+        li.addEventListener('mousedown', e => { e.preventDefault(); window.location.href = r.url; });
+        list.appendChild(li);
+        items.push(li);
+      });
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length < 2) { close(); return; }
+      timer = setTimeout(() => {
+        const mine = ++seq;
+        fetch(searchForm.dataset.suggestUrl + '?q=' + encodeURIComponent(q))
+          .then(r => r.json())
+          .then(results => { if (mine === seq) render(results); })
+          .catch(close);
+      }, 200);
+    });
+
+    input.addEventListener('keydown', e => {
+      if (!items.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); highlight((active + 1) % items.length); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); highlight(active <= 0 ? items.length - 1 : active - 1); }
+      else if (e.key === 'Escape') { close(); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); window.location.href = items[active].dataset.url; }
+    });
+
+    input.addEventListener('blur', () => setTimeout(close, 150));
+  }
 
 })();

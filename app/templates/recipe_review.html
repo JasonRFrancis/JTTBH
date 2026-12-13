@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Recipes to extract{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/recipe.css') }}?v={{ asset_v }}">{% endblock %}
+{% block content %}
+<header class="recipe-header">
+  <div>
+    <nav class="breadcrumb"><a href="{{ url_for('recipe.index', username=username) }}">← Recipes</a></nav>
+    <h1>Recipes to extract</h1>
+  </div>
+</header>
+
+<section class="recipe-review">
+  <h2 class="recipe-group-title">Waiting ({{ waiting|length }})</h2>
+  {% if waiting %}
+  <p class="recipe-review-help">These were saved as just a link. Preview one to check what the page gives before saving it, or fill in the next {{ batch_size }} at once. Nothing you've typed is overwritten.</p>
+  {% if has_write_perm(32768) %}
+  <form method="post" action="{{ url_for('recipe.extract_batch', username=username) }}" class="recipe-review-batch">
+    <button type="submit" class="btn-primary">Extract next {{ batch_size if waiting|length > batch_size else waiting|length }}</button>
+  </form>
+  {% endif %}
+  <ul class="recipe-list">
+    {% for r in waiting[:100] %}
+    <li class="recipe-row">
+      <a href="{{ url_for('recipe.review_item', username=username, recipe_id=r.recipeID) }}" class="recipe-title">{{ r.title }}</a>
+      <span class="recipe-meta"><span>{{ r.source.split('/')[2] if r.source.count('/') >= 2 else r.source }}</span>{% if r.archived %}<span>archived</span>{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if waiting|length > 100 %}<p class="recipe-review-help">Showing the first 100.</p>{% endif %}
+  {% else %}
+  <p class="recipe-review-help">Every saved link has been extracted.</p>
+  {% endif %}
+</section>
+
+{% if failed %}
+<section class="recipe-review">
+  <h2 class="recipe-group-title">Couldn't be read ({{ failed|length }})</h2>
+  <p class="recipe-review-help">The page had no recipe data or couldn't be reached. Open the link and add the recipe by hand, try again, or archive it.</p>
+  <ul class="recipe-list">
+    {% for r in failed %}
+    <li class="recipe-row">
+      <a href="{{ url_for('recipe.detail', username=username, recipe_id=r.recipeID) }}" class="recipe-title">{{ r.title }}</a>
+      <span class="recipe-meta"><span title="{{ r.extract_error }}">{{ r.extract_error|truncate(60) }}</span></span>
+      {% if has_write_perm(32768) %}
+      <form method="post" action="{{ url_for('recipe.extract_one', username=username, recipe_id=r.recipeID) }}" class="inline-form">
+        <button type="submit" class="btn-text-link">Try again</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

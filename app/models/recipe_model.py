@@ -45,6 +45,16 @@ class RecipeModel:
         )
 
     @staticmethod
+    def get_types(user_id: str) -> list[str]:
+        """Distinct categories in use on current recipes, for the form's suggestion list."""
+        rows = db_manager.execute_query(
+            "SELECT DISTINCT TRIM(c.type) AS type FROM (" + _CURRENT_RECIPE_SQL + ") c"
+            " WHERE c.type IS NOT NULL AND TRIM(c.type) <> '' ORDER BY type",
+            (user_id,),
+        )
+        return [r['type'] for r in rows]
+
+    @staticmethod
     def get_recipe(recipe_id: str, user_id: str) -> dict | None:
         recipe = db_manager.execute_one(
             _CURRENT_RECIPE_SQL + " AND r.recipeID = %s",
@@ -173,6 +183,36 @@ class RecipeModel:
                 (image_id, user_id),
             )
         return row
+
+    @staticmethod
+    def get_unextracted(user_id: str) -> list[dict]:
+        """Recipes saved as a link with no ingredients or no steps, with any earlier extraction failure."""
+        return db_manager.execute_query(
+            "SELECT c.*, f.error AS extract_error, f.created AS extract_failed"
+            " FROM (" + _CURRENT_RECIPE_SQL + ") c"
+            " LEFT JOIN recipe_extract_failure f ON f.recipeID = c.recipeID"
+            " WHERE (c.source LIKE 'http://%%' OR c.source LIKE 'https://%%')"
+            "   AND (c.ingredients IS NULL OR c.ingredients IN ('', '[]')"
+            "        OR c.directions IS NULL OR c.directions IN ('', '[]'))"
+            " ORDER BY c.archived, c.created DESC",
+            (user_id,),
+        )
+
+    @staticmethod
+    def record_extract_failure(recipe_id: str, user_id: str, error: str) -> None:
+        db_manager.execute_insert(
+            """INSERT INTO recipe_extract_failure (recipeID, userID, error, created)
+               VALUES (%s, %s, %s, NOW())
+               ON DUPLICATE KEY UPDATE error = VALUES(error), created = NOW()""",
+            (recipe_id, user_id, error),
+        )
+
+    @staticmethod
+    def clear_extract_failure(recipe_id: str, user_id: str) -> None:
+        db_manager.execute_update(
+            "DELETE FROM recipe_extract_failure WHERE recipeID = %s AND userID = %s",
+            (recipe_id, user_id),
+        )
 
     @staticmethod
     def source_exists(user_id: str, source_url: str) -> bool:

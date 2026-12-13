@@ -6,8 +6,9 @@
   <h1><a href="{{ url_for('recipe.index', username=username) }}" class="recipe-back-link">← Recipes</a></h1>
 </header>
 
-<form method="get" action="{{ url_for('recipe.search', username=username) }}" class="recipe-search-form" role="search">
-  <input type="search" name="q" value="{{ q }}" placeholder="Search by title, ingredient, notes…" class="recipe-search-input" autocomplete="off" autofocus>
+<form method="get" action="{{ url_for('recipe.search', username=username) }}" class="recipe-search-form" role="search" data-suggest-url="{{ url_for('recipe.suggest', username=username) }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search by title, ingredient, notes…" class="recipe-search-input" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="recipe-suggestions" autofocus>
+  <ul class="recipe-suggestions" id="recipe-suggestions" role="listbox" hidden></ul>
   <button type="submit" class="btn-search">Search</button>
 </form>
 

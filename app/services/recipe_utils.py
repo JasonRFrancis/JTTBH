@@ -11,7 +11,7 @@ from fractions import Fraction
 _UNIT_MAP: dict[str, str] = {
     # tablespoon
     'tablespoon': 'tbsp', 'tablespoons': 'tbsp',
-    'tbsp': 'tbsp', 'tbsps': 'tbsp', 'tbs': 'tbsp', 'T': 'tbsp',
+    'tbsp': 'tbsp', 'tbsps': 'tbsp', 'tbs': 'tbsp', 'T': 'tbsp', 'TB': 'tbsp', 'Tb': 'tbsp',
     # teaspoon
     'teaspoon': 'tsp', 'teaspoons': 'tsp',
     'tsp': 'tsp', 'tsps': 'tsp', 't': 'tsp',
@@ -190,43 +190,52 @@ def parse_ingredient_text(text: str) -> dict:
         if ',' not in inner and len(inner) < 60:
             return {'subtitle': inner}
 
-    # Try to parse a leading amount
+    # Try to parse a leading amount: '1', '1½', '1 ½', '½', '1-2', '2 to 3'
     amount = ''
     rest = text
+    m = _LEADING_AMOUNT_RE.match(text)
+    if m:
+        amount = parse_amount_input(m.group(1))
+        rest = text[m.end():].strip()
 
-    # Check for a lone unicode fraction at the start
-    if text and text[0] in _UNICODE_TO_ASCII:
-        amount = _to_decimal(_UNICODE_TO_ASCII[text[0]])
-        rest = text[1:].strip()
-    else:
-        m = _AMOUNT_RE.match(text)
-        if m:
-            num_str = m.group(1).strip()
-            uc_frac = m.group(2)
-            rest = text[m.end():].strip()
-            if uc_frac:
-                try:
-                    combined = Fraction(num_str.replace(' ', '+')) + Fraction(_UNICODE_TO_ASCII[uc_frac])
-                    amount = _to_decimal(str(combined))
-                except (ValueError, ZeroDivisionError):
-                    amount = _to_decimal(num_str)
-            else:
-                amount = _to_decimal(num_str)
+    # A package size between amount and unit: '1 (15 oz) can beans' -> note '15 oz'
+    size = ''
+    pm = re.match(r'^\(([^)]*)\)\s*', rest)
+    if amount and pm:
+        size = pm.group(1).strip()
+        rest = rest[pm.end():]
 
-    # Try to match a unit word immediately after the amount
-    unit = ''
-    if rest:
-        words = rest.split(None, 1)
-        candidate = words[0].rstrip('.,')
-        if candidate in _UNIT_MAP or candidate.lower() in _UNIT_MAP:
-            unit = standardize_unit(candidate)
-            rest = words[1].strip() if len(words) > 1 else ''
+    unit, rest = split_leading_unit(rest)
+    if size and not unit:
+        rest = f'({size}) {rest}'
+        size = ''
 
     # Split rest into item and note at first comma
     item, _, note = rest.partition(',')
+    note = ', '.join(p for p in (size, note.strip()) if p)
     return {
         'amount': amount,
         'unit': unit,
         'item': item.strip(),
-        'note': note.strip(),
+        'note': note,
     }
+
+
+# One amount (whole, decimal, fraction, mixed, unicode glyph) optionally
+# followed by a range ('-', '–', 'to') and a second amount.
+_NUM = r'(?:\d+(?:\.\d+)?(?:\s*[¼½¾⅓⅔⅛⅜⅝⅞⅙⅚⅕⅖⅗⅘]|\s+\d+/\d+)?|\d+/\d+|[¼½¾⅓⅔⅛⅜⅝⅞⅙⅚⅕⅖⅗⅘])'
+_LEADING_AMOUNT_RE = re.compile(rf'^({_NUM}(?:\s*(?:-|–|—|to)\s*{_NUM})?)(?=[\s(]|$|[a-zA-Z])')
+
+
+def split_leading_unit(text: str) -> tuple[str, str]:
+    """'cups flour' -> ('cup', 'flour'); 'fl oz milk' -> ('fl oz', 'milk'); no unit -> ('', text)."""
+    words = text.split(None, 2)
+    if len(words) >= 2:
+        two = f'{words[0]} {words[1]}'.rstrip('.,')
+        if two in _UNIT_MAP or two.lower() in _UNIT_MAP:
+            return standardize_unit(two), (words[2] if len(words) > 2 else '').strip()
+    if words:
+        candidate = words[0].rstrip('.,')
+        if candidate in _UNIT_MAP or candidate.lower() in _UNIT_MAP:
+            return standardize_unit(candidate), text.split(None, 1)[1].strip() if len(words) > 1 else ''
+    return '', text
