@@ -186,26 +186,46 @@ class RecipeModel:
 
     @staticmethod
     def get_unextracted(user_id: str) -> list[dict]:
-        """Recipes saved as a link with no ingredients or no steps, with any earlier extraction failure."""
+        """Unarchived recipes saved as a link with no ingredients or no steps, with any earlier extraction failure."""
         return db_manager.execute_query(
-            "SELECT c.*, f.error AS extract_error, f.created AS extract_failed"
+            "SELECT c.*, f.reason AS extract_reason, f.error AS extract_error, f.created AS extract_failed"
             " FROM (" + _CURRENT_RECIPE_SQL + ") c"
             " LEFT JOIN recipe_extract_failure f ON f.recipeID = c.recipeID"
-            " WHERE (c.source LIKE 'http://%%' OR c.source LIKE 'https://%%')"
+            " WHERE c.archived = 0"
+            "   AND (c.source LIKE 'http://%%' OR c.source LIKE 'https://%%')"
             "   AND (c.ingredients IS NULL OR c.ingredients IN ('', '[]')"
             "        OR c.directions IS NULL OR c.directions IN ('', '[]'))"
-            " ORDER BY c.archived, c.created DESC",
+            " ORDER BY c.created DESC",
             (user_id,),
         )
 
     @staticmethod
-    def record_extract_failure(recipe_id: str, user_id: str, error: str) -> None:
+    def record_extract_failure(recipe_id: str, user_id: str, reason: str, error: str) -> None:
         db_manager.execute_insert(
-            """INSERT INTO recipe_extract_failure (recipeID, userID, error, created)
-               VALUES (%s, %s, %s, NOW())
-               ON DUPLICATE KEY UPDATE error = VALUES(error), created = NOW()""",
-            (recipe_id, user_id, error),
+            """INSERT INTO recipe_extract_failure (recipeID, userID, reason, error, created)
+               VALUES (%s, %s, %s, %s, NOW())
+               ON DUPLICATE KEY UPDATE reason = VALUES(reason), error = VALUES(error), created = NOW()""",
+            (recipe_id, user_id, reason, error[:500]),
         )
+
+    @staticmethod
+    def set_archived(recipe_ids: list[str], user_id: str) -> int:
+        """Archive each listed recipe that isn't already (new insert-only row per recipe)."""
+        done = 0
+        for recipe_id in recipe_ids:
+            row = db_manager.execute_one(
+                """SELECT id, title, archived FROM recipe
+                   WHERE recipeID = %s AND userID = %s ORDER BY id DESC LIMIT 1""",
+                (recipe_id, user_id),
+            )
+            if not row or row['title'] is None or row['archived']:
+                continue  # missing, deleted, or already archived
+            db_manager.execute_insert(
+                f"INSERT INTO recipe {_INSERT_COLS} SELECT {_SELECT_COLS.replace('archived', '1', 1)} FROM recipe WHERE id = %s",
+                (row['id'],),
+            )
+            done += 1
+        return done
 
     @staticmethod
     def clear_extract_failure(recipe_id: str, user_id: str) -> None:

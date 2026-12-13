@@ -13,7 +13,7 @@
   <p class="message message--warning">{{ error }}</p>
   <p><a href="{{ url_for('recipe.edit', username=username, recipe_id=recipe.recipeID) }}">Add it by hand</a> or go <a href="{{ url_for('recipe.review', username=username) }}">back to the list</a>.</p>
   {% else %}
-  <p class="recipe-review-help">This is what will be added. Fields the recipe already has are kept.</p>
+  <p class="recipe-review-help">This is what will be added. Fields the recipe already has are kept.{% if from_archive %} The page itself couldn't be read, so this comes from <a href="https://web.archive.org/web/{{ recipe.source }}" target="_blank" rel="noopener">archive.org's saved copy</a>.{% endif %}</p>
   <div class="recipe-detail-meta">
     {% if changes.servings %}<span>{{ changes.servings }}</span>{% endif %}
     {% if changes.prep_time %}<span>Prep: {{ changes.prep_time }}</span>{% endif %}

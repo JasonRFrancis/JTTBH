@@ -32,23 +32,43 @@
   {% endif %}
 </section>
 
-{% if failed %}
-<section class="recipe-review">
-  <h2 class="recipe-group-title">Couldn't be read ({{ failed|length }})</h2>
-  <p class="recipe-review-help">The page had no recipe data or couldn't be reached. Open the link and add the recipe by hand, try again, or archive it.</p>
-  <ul class="recipe-list">
-    {% for r in failed %}
-    <li class="recipe-row">
-      <a href="{{ url_for('recipe.detail', username=username, recipe_id=r.recipeID) }}" class="recipe-title">{{ r.title }}</a>
-      <span class="recipe-meta"><span title="{{ r.extract_error }}">{{ r.extract_error|truncate(60) }}</span></span>
-      {% if has_write_perm(32768) %}
-      <form method="post" action="{{ url_for('recipe.extract_one', username=username, recipe_id=r.recipeID) }}" class="inline-form">
-        <button type="submit" class="btn-text-link">Try again</button>
-      </form>
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul>
+{# Grouped by why extraction stopped. Not-recipe and dead links start ticked, since
+   they are usually clean-up; partial and blocked ones usually deserve a manual look. #}
+{% set help = {
+  'not_recipe': "The page loaded but has no recipe on it, and archive.org's copy doesn't either. Often a home page, an article, or a site link saved by mistake.",
+  'dead': "The page or the whole site is gone, and archive.org has no usable copy.",
+  'blocked': "The site refused the request and archive.org has no usable copy. Open the link and add the recipe by hand, or try again later.",
+  'partial': "Saved, but either the ingredients or the steps were missing on the page. Open the recipe to fill in the rest.",
+  'error': "Something else went wrong reading the page.",
+} %}
+{% for reason, label in reasons.items() if by_reason[reason] %}
+{% set rows = by_reason[reason] %}
+<section class="recipe-review" id="review-{{ reason }}">
+  <h2 class="recipe-group-title">{{ label }} ({{ rows|length }})</h2>
+  <p class="recipe-review-help">{{ help[reason] }}</p>
+  <form method="post" action="{{ url_for('recipe.review_archive', username=username) }}">
+    <ul class="recipe-list">
+      {% for r in rows %}
+      <li class="recipe-row">
+        {% if has_write_perm(32768) %}
+        <label class="recipe-review-pick"><input type="checkbox" name="recipe_id" value="{{ r.recipeID }}"{% if reason in ('not_recipe', 'dead') %} checked{% endif %}><span class="visually-hidden">Select {{ r.title }}</span></label>
+        {% endif %}
+        <a href="{{ url_for('recipe.detail', username=username, recipe_id=r.recipeID) }}" class="recipe-title">{{ r.title }}</a>
+        <span class="recipe-meta">
+          <a href="{{ r.source }}" target="_blank" rel="noopener">{{ r.source.split('/')[2] if r.source.count('/') >= 2 else r.source }}</a>
+          <span title="{{ r.extract_error }}">{{ r.extract_error|truncate(70) }}</span>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if has_write_perm(32768) %}
+    <div class="recipe-review-actions">
+      <button type="submit" formaction="{{ url_for('recipe.review_retry', username=username) }}">Try again</button>
+      <button type="submit">Archive selected</button>
+      <button type="submit" formaction="{{ url_for('recipe.review_delete', username=username) }}" class="btn-danger-link">Delete selected</button>
+    </div>
+    {% endif %}
+  </form>
 </section>
-{% endif %}
+{% endfor %}
 {% endblock %}

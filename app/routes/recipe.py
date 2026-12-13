@@ -12,7 +12,9 @@ from flask import (
 from app.models.meal_model import FoodModel, recipe_nutrition
 from app.models.recipe_model import RecipeModel
 from app.services.off_client import to_grams
-from app.services.recipe_extract import describe_fetch_error, extract_and_save, fetch_recipe, fill_missing, is_link_only
+from app.services.recipe_extract import (
+    REASONS, describe_fetch_error, extract_and_save, fetch_recipe, fill_missing, is_link_only,
+)
 from app.services.decorators import (
     PERM_RECIPE,
     login_required,
@@ -24,9 +26,13 @@ recipe_bp = Blueprint('recipe', __name__)
 
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp', 'gif'}
 _STOP_WORDS = frozenset({'a', 'an', 'the'})
-# gunicorn kills a request after 30 s, so a batch stops starting new pages after 18 s
+# gunicorn kills a request after 30 s. One recipe can take three fetches (the
+# page, then archive.org's lookup and copy), so each fetch gets a short timeout
+# and a batch stops starting new recipes after 12 s.
+_PAGE_TIMEOUT = 7
+_BATCH_PAGE_TIMEOUT = 5
 _BATCH_SIZE = 10
-_BATCH_SECONDS = 18
+_BATCH_SECONDS = 12
 
 
 def _sort_key(title: str) -> str:
@@ -168,9 +174,11 @@ def create(username: str):
     recipe_id = RecipeModel.create_recipe(session['user_id'], data)
     if link and (not data['ingredients'] or not data['directions']):
         # Saved with just a link: read the recipe from the page now
-        status, message = extract_and_save(recipe_id, session['user_id'], timeout=10)
+        status, message = extract_and_save(recipe_id, session['user_id'], timeout=_PAGE_TIMEOUT)
         if status == 'filled':
             flash(f'Recipe saved and filled in from the link ({message}).', 'success')
+        elif status == 'partial':
+            flash(f'Recipe saved. {message}', 'warning')
         else:
             flash(f"Recipe saved, but it couldn't be read from the link: {message}", 'warning')
     else:
@@ -321,10 +329,10 @@ def link_post(username: str, recipe_id: str, idx: int):
 def review(username: str):
     """Recipes saved as just a link: waiting to be extracted, and ones whose page couldn't be read."""
     rows = RecipeModel.get_unextracted(session['user_id'])
-    waiting = [r for r in rows if not r['extract_error']]
-    failed = [r for r in rows if r['extract_error']]
+    waiting = [r for r in rows if not r['extract_reason']]
+    by_reason = {reason: [r for r in rows if r['extract_reason'] == reason] for reason in REASONS}
     return render_template('recipe_review.html', username=username, area='recipe',
-                           waiting=waiting, failed=failed, batch_size=_BATCH_SIZE)
+                           waiting=waiting, by_reason=by_reason, reasons=REASONS, batch_size=_BATCH_SIZE)
 
 
 @recipe_bp.route('/review/<recipe_id>')
@@ -335,15 +343,17 @@ def review_item(username: str, recipe_id: str):
     recipe = RecipeModel.get_recipe(recipe_id, session['user_id'])
     if not recipe:
         abort(404)
-    changes, error = {}, None
+    changes, error, extracted = {}, None, {}
     try:
-        changes = fill_missing(recipe, fetch_recipe(recipe['source'], timeout=10))
+        extracted = fetch_recipe(recipe['source'], timeout=_PAGE_TIMEOUT)
+        changes = fill_missing(recipe, extracted)
     except Exception as e:  # noqa: BLE001
         error = describe_fetch_error(e)
     if not error and not changes.get('ingredients') and not changes.get('directions'):
         error = 'No recipe found on the page.'
     return render_template('recipe_review_item.html', username=username, area='recipe',
-                           recipe=recipe, changes=changes, error=error)
+                           recipe=recipe, changes=changes, error=error,
+                           from_archive=extracted.get('from_archive'))
 
 
 @recipe_bp.route('/extract/post/<recipe_id>', methods=['POST'])
@@ -353,9 +363,12 @@ def review_item(username: str, recipe_id: str):
 def extract_one(username: str, recipe_id: str):
     if not RecipeModel.get_recipe(recipe_id, session['user_id']):
         abort(404)
-    status, message = extract_and_save(recipe_id, session['user_id'], timeout=10)
+    status, message = extract_and_save(recipe_id, session['user_id'], timeout=_PAGE_TIMEOUT)
     if status == 'filled':
         flash(f'Filled in from the link ({message}).', 'success')
+        return redirect(url_for('recipe.detail', username=username, recipe_id=recipe_id))
+    if status == 'partial':
+        flash(message, 'warning')
         return redirect(url_for('recipe.detail', username=username, recipe_id=recipe_id))
     flash(f"Couldn't read the recipe from the link: {message}", 'warning')
     return redirect(url_for('recipe.review', username=username))
@@ -367,22 +380,61 @@ def extract_one(username: str, recipe_id: str):
 @permission_required_write(PERM_RECIPE)
 def extract_batch(username: str):
     """Extract the next few waiting recipes, stopping early to stay inside the server's request timeout."""
-    waiting = [r for r in RecipeModel.get_unextracted(session['user_id']) if not r['extract_error']]
+    waiting = [r for r in RecipeModel.get_unextracted(session['user_id']) if not r['extract_reason']]
     started = time.monotonic()
-    counts = {'filled': 0, 'no_recipe': 0, 'failed': 0}
+    done = filled = 0
     for r in waiting[:_BATCH_SIZE]:
         if time.monotonic() - started > _BATCH_SECONDS:
             break
-        status, _ = extract_and_save(r['recipeID'], session['user_id'], timeout=8)
-        counts[status] += 1
-    done = sum(counts.values())
+        status, _ = extract_and_save(r['recipeID'], session['user_id'], timeout=_BATCH_PAGE_TIMEOUT)
+        done += 1
+        filled += status == 'filled'
     if not done:
         flash('Nothing waiting to extract.', 'message')
     else:
-        missed = counts['no_recipe'] + counts['failed']
-        flash(f"Filled in {counts['filled']} of {done} recipes."
-              + (f" {missed} couldn't be read and moved to the list below." if missed else ''),
-              'success' if counts['filled'] else 'warning')
+        missed = done - filled
+        flash(f"Filled in {filled} of {done} recipes."
+              + (f" {missed} need a look and moved to the lists below." if missed else ''),
+              'success' if filled else 'warning')
+    return redirect(url_for('recipe.review', username=username))
+
+
+@recipe_bp.route('/review/archive/post', methods=['POST'])
+@login_required
+@permission_required_read(PERM_RECIPE)
+@permission_required_write(PERM_RECIPE)
+def review_archive(username: str):
+    ids = request.form.getlist('recipe_id')
+    n = RecipeModel.set_archived(ids, session['user_id'])
+    flash(f"Archived {n} recipe{'s' if n != 1 else ''}. They're under View archived recipes.", 'success' if n else 'message')
+    return redirect(url_for('recipe.review', username=username))
+
+
+@recipe_bp.route('/review/retry/post', methods=['POST'])
+@login_required
+@permission_required_read(PERM_RECIPE)
+@permission_required_write(PERM_RECIPE)
+def review_retry(username: str):
+    """Move the selected recipes back to Waiting, so the next batch tries them again."""
+    ids = request.form.getlist('recipe_id')
+    for recipe_id in ids:
+        RecipeModel.clear_extract_failure(recipe_id, session['user_id'])
+    flash(f"Moved {len(ids)} back to the waiting list.", 'success' if ids else 'message')
+    return redirect(url_for('recipe.review', username=username))
+
+
+@recipe_bp.route('/review/delete/post', methods=['POST'])
+@login_required
+@permission_required_read(PERM_RECIPE)
+@permission_required_write(PERM_RECIPE)
+def review_delete(username: str):
+    n = 0
+    for recipe_id in request.form.getlist('recipe_id'):
+        if RecipeModel.get_recipe(recipe_id, session['user_id']):
+            RecipeModel.delete_recipe(recipe_id, session['user_id'])
+            RecipeModel.clear_extract_failure(recipe_id, session['user_id'])
+            n += 1
+    flash(f"Deleted {n} recipe{'s' if n != 1 else ''}.", 'success' if n else 'message')
     return redirect(url_for('recipe.review', username=username))
 
 
