@@ -6,7 +6,7 @@ List recipe categories, or merge them down using a mapping file.
     python claude/merge_recipe_categories.py --map categories.json [--user-id UUID]
 
 categories.json maps each old category to the one it should become; names are
-matched ignoring case and surrounding spaces. Categories not in the file are
+matched ignoring case, accents and surrounding spaces. Categories not in the file are
 left as they are. Use "" to leave a recipe uncategorised.
 
     {"Chicken": "Mains", "Beef": "Mains", "Cookies": "Desserts", "Cake": "Desserts"}
@@ -20,13 +20,16 @@ import argparse
 import json
 import os
 import sys
+import unicodedata
 from collections import Counter
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 
 def _key(name) -> str:
-    return (name or '').strip().lower()
+    # Ignore case and accents, like the database's collation: 'Entrée' == 'entree'
+    decomposed = unicodedata.normalize('NFKD', (name or '').strip().lower())
+    return ''.join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
 def plan_merge(recipes: list[dict], mapping: dict[str, str]) -> tuple[list[tuple[str, str, str]], Counter]:

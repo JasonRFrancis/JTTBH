@@ -11,7 +11,7 @@ from fractions import Fraction
 _UNIT_MAP: dict[str, str] = {
     # tablespoon
     'tablespoon': 'tbsp', 'tablespoons': 'tbsp',
-    'tbsp': 'tbsp', 'tbsps': 'tbsp', 'tbs': 'tbsp', 'T': 'tbsp',
+    'tbsp': 'tbsp', 'tbsps': 'tbsp', 'tbs': 'tbsp', 'T': 'tbsp', 'TB': 'tbsp', 'Tb': 'tbsp',
     # teaspoon
     'teaspoon': 'tsp', 'teaspoons': 'tsp',
     'tsp': 'tsp', 'tsps': 'tsp', 't': 'tsp',

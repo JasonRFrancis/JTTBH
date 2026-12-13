@@ -42,6 +42,7 @@ class TestIngredientParsing:
         ('1-2 cloves garlic, minced', {'amount': '1-2', 'unit': 'clove', 'item': 'garlic', 'note': 'minced'}),
         ('3 fl oz cream', {'amount': '3', 'unit': 'fl oz', 'item': 'cream', 'note': ''}),
         ('1 1/2 lbs flank steak', {'amount': '1.5', 'unit': 'lb', 'item': 'flank steak', 'note': ''}),
+        ('2 TB honey', {'amount': '2', 'unit': 'tbsp', 'item': 'honey', 'note': ''}),
     ])
     def test_free_text_becomes_amount_unit_item(self, text, expected):
         assert parse_ingredient_text(text) == expected
@@ -101,6 +102,13 @@ class TestPlanMerge:
         changes, after = self.plan_merge(recipes, {'Chicken': 'Mains', 'cookies': 'Desserts'})
         assert changes == [('1', 'chicken', 'Mains'), ('3', 'Cookies', 'Desserts')]
         assert after == {'Mains': 2, 'Desserts': 1, 'Uncategorized': 1}
+
+    def test_accented_spellings_match(self):
+        # The live data has 'Entree', 'Entrée' and 'entreé'; MySQL groups them as one,
+        # so a map written from that list must catch every spelling
+        recipes = [{'recipeID': str(n), 'type': t} for n, t in enumerate(['Entree', 'Entrée', 'entreé'])]
+        _, after = self.plan_merge(recipes, {'Entree': 'Mains'})
+        assert after == {'Mains': 3}
 
     def test_empty_target_uncategorises(self):
         changes, after = self.plan_merge([{'recipeID': '1', 'type': 'Misc'}], {'Misc': ''})
