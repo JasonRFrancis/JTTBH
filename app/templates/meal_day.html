@@ -4,27 +4,31 @@
 {% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/meal.css') }}?v={{ asset_v }}">{% endblock %}
 {% block content %}
 <article class="meal-day">
-  <header>
-    <nav class="meal-day-nav" aria-label="Day">
-      <a href="{{ url_for('meal.day', username=username, day=prev_day.isoformat()) }}">← {{ prev_day|format_day_short }}</a>
-      <h1>{{ day|format_date_long }}</h1>
-      <a href="{{ url_for('meal.day', username=username, day=next_day.isoformat()) }}">{{ next_day|format_day_short }} →</a>
+  <header class="page-header">
+    <h2>Meals</h2>
+    <nav class="date" aria-label="Date navigation">
+      <a class="btn-nav" href="{{ url_for('meal.day', username=username, day=prev_day.isoformat()) }}" aria-label="Previous day, {{ prev_day|format_day }}">&#x2B05;</a>
+      <time datetime="{{ day.isoformat() }}">{{ day|format_day }}</time>
+      <a class="btn-nav" href="{{ url_for('meal.day', username=username, day=next_day.isoformat()) }}" aria-label="Next day, {{ next_day|format_day }}">&#x2B95;</a>
     </nav>
-    {% if day != today %}<p><a href="{{ url_for('meal.index', username=username) }}">Today</a></p>{% endif %}
-    <p class="meal-totals"><b>Day total:</b> {{ macro_line(totals) }}</p>
+    <nav aria-label="Meals navigation">
+      <a href="{{ url_for('meal.index', username=username) }}"{% if day == today %} aria-current="page"{% endif %}>Today</a> ·
+      <a href="{{ url_for('meal.food_mine', username=username) }}">My foods</a>
+    </nav>
   </header>
+  <p class="meal-totals"><b>Day total</b> {{ macro_line(totals) }}</p>
 
   {% for meal in meals %}
-  <section class="meal">
+  <section class="meal-entry">
     <header class="meal-header">
-      <h2>{{ meal.eaten_at.strftime('%-I:%M %p') }} · {{ meal.name }}</h2>
+      <h3>{{ meal.name }} <time datetime="{{ meal.eaten_at.isoformat() }}">{{ meal.eaten_at.strftime('%-I:%M %p') }}</time></h3>
       <small>{{ macro_line(meal.totals) }}</small>
     </header>
     <ul class="meal-items">
       {% for item in meal['items'] %}
       <li>
         <span>{% if item.recipeID %}<a href="{{ url_for('recipe.detail', username=username, recipe_id=item.recipeID) }}">{{ item.label }}</a>{% else %}{{ item.label }}{% endif %}
-          <small>{{ item.quantity|float }} {{ 'serving' if item.unit == 'serving' else 'g' }}{{ 's' if item.unit == 'serving' and item.quantity != 1 }} · {{ macro_line(item) }}</small></span>
+          <small>{{ '%g'|format(item.quantity|float) }} {{ 'serving' if item.unit == 'serving' else 'g' }}{{ 's' if item.unit == 'serving' and item.quantity != 1 }} · {{ macro_line(item) }}</small></span>
         {% if has_write_perm(131072) %}
         <details class="meal-item-edit">
           <summary aria-label="Edit {{ item.label }}">Edit</summary>
@@ -74,19 +78,18 @@
     {% endif %}
   </section>
   {% else %}
-  <p>No meals logged for this day.</p>
+  <p class="meal-empty">No meals logged for this day.</p>
   {% endfor %}
 
   {% if has_write_perm(131072) %}
   <section class="meal-new">
-    <h2>Add a meal</h2>
+    <h3>Add a meal</h3>
     <form method="post" action="{{ url_for('meal.create', username=username) }}" class="meal-form">
       <input type="hidden" name="day" value="{{ day.isoformat() }}">
       <label>Name <input type="text" name="name" required list="meal-names" placeholder="Dinner"></label>
       <label>Time <input type="time" name="time" value="{{ default_time }}" required></label>
       <button type="submit" class="btn-primary">Add meal</button>
     </form>
-    <p><a href="{{ url_for('meal.food_mine', username=username) }}">My foods</a></p>
     <datalist id="meal-names">{% for n in meal_names %}<option value="{{ n }}">{% endfor %}</datalist>
   </section>
   {% endif %}
