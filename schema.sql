@@ -1834,6 +1834,7 @@ CREATE TABLE `recipe_extract_failure` (
   `id`       INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `recipeID` VARCHAR(36)  NOT NULL,
   `userID`   VARCHAR(36)  NOT NULL,
+  `reason`   VARCHAR(20)  NOT NULL DEFAULT 'error' COMMENT 'not_recipe | dead | blocked | partial | error',
   `error`    VARCHAR(500) NOT NULL,
   `created`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

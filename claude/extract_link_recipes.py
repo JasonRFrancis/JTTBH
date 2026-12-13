@@ -19,6 +19,7 @@ import argparse
 import os
 import sys
 import time
+from collections import Counter
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
@@ -38,7 +39,7 @@ def main():
     from app import create_app
     from app.models.recipe_model import RecipeModel
     from app.services.database import db_manager
-    from app.services.recipe_extract import describe_fetch_error, extract_and_save, fetch_recipe, fill_missing
+    from app.services.recipe_extract import REASONS, classify_fetch_error, extract_and_save, fetch_recipe, fill_missing
 
     app = create_app()
     with app.app_context():
@@ -51,25 +52,28 @@ def main():
             (user_id, r['recipeID'], r['title'], r['source'])
             for user_id in user_ids
             for r in RecipeModel.get_unextracted(user_id)
-            if args.retry_failed or not r['extract_error']
+            if args.retry_failed or not r['extract_reason']
         ]
         if args.limit:
             candidates = candidates[:args.limit]
         print(f'{len(candidates)} link-only or incomplete recipes to try.\n')
 
-        counts = {'filled': 0, 'no_recipe': 0, 'failed': 0}
+        counts = Counter()
         problems = []
         for n, (user_id, recipe_id, title, url) in enumerate(candidates, 1):
             print(f'[{n}/{len(candidates)}] {title[:60]}')
             if args.dry_run:
                 # Read the page but write nothing, not even the failure record
                 try:
-                    changes = fill_missing(RecipeModel.get_recipe(recipe_id, user_id), fetch_recipe(url))
-                    status = 'filled' if changes.get('ingredients') or changes.get('directions') else 'no_recipe'
-                    message = (f"{len(changes.get('ingredients', []))} ingredients, "
-                               f"{len(changes.get('directions', []))} steps") if status == 'filled' else 'No recipe found on the page.'
+                    extracted = fetch_recipe(url)
+                    changes = fill_missing(RecipeModel.get_recipe(recipe_id, user_id), extracted)
+                    n_ing, n_dir = len(changes.get('ingredients', [])), len(changes.get('directions', []))
+                    status = 'not_recipe' if not (n_ing or n_dir) else 'partial' if not (n_ing and n_dir) else 'filled'
+                    message = (f'{n_ing} ingredients, {n_dir} steps'
+                               + (' from an archived copy' if extracted.get('from_archive') else '')
+                               if status != 'not_recipe' else 'No recipe found on the page.')
                 except Exception as e:  # noqa: BLE001
-                    status, message = 'failed', describe_fetch_error(e)
+                    status, message = classify_fetch_error(e)
             else:
                 status, message = extract_and_save(recipe_id, user_id)
             counts[status] += 1
@@ -79,9 +83,9 @@ def main():
             time.sleep(args.delay)
 
         print(f'\n{"DRY RUN — " if args.dry_run else ""}Done.')
-        print(f"  Filled in:            {counts['filled']}")
-        print(f"  No recipe on page:    {counts['no_recipe']}")
-        print(f"  Fetch failed:         {counts['failed']}")
+        print(f"  Filled in:  {counts['filled']}")
+        for reason, label in REASONS.items():
+            print(f"  {label}: {counts[reason]}")
         if problems:
             print('\nNeeds a manual look (also listed on the Recipes review page):')
             for status, title, url in problems:

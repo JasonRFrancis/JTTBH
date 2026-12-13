@@ -143,7 +143,7 @@ class TestExtractAndSave:
         m = ex.RecipeModel
         monkeypatch.setattr(m, 'get_recipe', staticmethod(lambda rid, uid: dict(recipe)))
         monkeypatch.setattr(m, 'update_recipe', staticmethod(lambda rid, uid, data: calls.__setitem__('saved', data)))
-        monkeypatch.setattr(m, 'record_extract_failure', staticmethod(lambda rid, uid, err: calls.__setitem__('failure', err)))
+        monkeypatch.setattr(m, 'record_extract_failure', staticmethod(lambda rid, uid, reason, err: calls.__setitem__('failure', (reason, err))))
         monkeypatch.setattr(m, 'clear_extract_failure', staticmethod(lambda rid, uid: calls.__setitem__('cleared', True)))
         monkeypatch.setattr(m, 'get_images', staticmethod(lambda rid, uid: []))
         monkeypatch.setattr(m, 'add_image', staticmethod(lambda rid, uid, url: calls.__setitem__('image', url)))
@@ -171,11 +171,78 @@ class TestExtractAndSave:
             resp.status_code = 403
             raise ex.requests.HTTPError(response=resp)
         monkeypatch.setattr(ex, 'fetch_recipe', blocked)
-        assert ex.extract_and_save('r1', 'u1')[0] == 'failed'
-        assert calls['saved'] is None and calls['failure'] == 'The site blocked the request (403).'
+        assert ex.extract_and_save('r1', 'u1')[0] == 'blocked'
+        assert calls['saved'] is None
+        assert calls['failure'] == ('blocked', 'The site blocked the request (403). No archived copy either.')
 
     def test_page_without_recipe_is_recorded(self, model, monkeypatch):
         ex, calls = model
         monkeypatch.setattr(ex, 'fetch_recipe', lambda url, timeout=15: {'title': 'Blog post'})
-        assert ex.extract_and_save('r1', 'u1')[0] == 'no_recipe'
-        assert calls['saved'] is None and calls['failure']
+        assert ex.extract_and_save('r1', 'u1')[0] == 'not_recipe'
+        assert calls['saved'] is None and calls['failure'][0] == 'not_recipe'
+
+    def test_steps_without_ingredients_saved_but_flagged(self, model, monkeypatch):
+        # The Arayes case: keep the 9 steps, but leave it on the review page as partial
+        ex, calls = model
+        monkeypatch.setattr(ex, 'fetch_recipe', lambda url, timeout=15: {'directions': ['a', 'b']})
+        status, message = ex.extract_and_save('r1', 'u1')
+        assert status == 'partial' and calls['saved']['directions'] == ['a', 'b']
+        assert calls['failure'][0] == 'partial' and message == 'Saved the steps, but the page had no ingredients.'
+        assert not calls['cleared']
+
+
+class TestPageParsing:
+    """Pages from Jason's dry run that the first extractor missed."""
+
+    def test_recipe_card_html_supplies_missing_ingredients(self):
+        # JSON-LD with steps only, ingredients only in the WP Recipe Maker card
+        html = '''<script type="application/ld+json">{"@type":"Recipe","name":"Arayes",
+          "recipeInstructions":[{"@type":"HowToStep","text":"Mix."},{"@type":"HowToStep","text":"Grill."}]}</script>
+          <ul><li class="wprm-recipe-ingredient">1 lb ground beef</li><li class="wprm-recipe-ingredient">4 pitas</li></ul>'''
+        from app.services.recipe_extract import parse_recipe_html
+        r = parse_recipe_html(html)
+        assert r['directions'] == ['Mix.', 'Grill.']
+        assert [(i['amount'], i['unit'], i['item']) for i in r['ingredients']] == [('1', 'lb', 'ground beef'), ('4', '', 'pitas')]
+
+    def test_microdata_page_without_json_ld(self):
+        html = '''<div itemscope itemtype="http://schema.org/Recipe"><h1 itemprop="name">Rice</h1>
+          <span itemprop="ingredients">2 cups rice</span><span itemprop="ingredients">1 tsp salt</span>
+          <ol itemprop="recipeInstructions"><li>Rinse.</li><li>Cook.</li></ol></div>'''
+        from app.services.recipe_extract import parse_recipe_html
+        r = parse_recipe_html(html)
+        assert len(r['ingredients']) == 2 and r['directions'] == ['Rinse.', 'Cook.']
+
+    def test_older_ingredients_key_and_nested_recipe(self):
+        html = '''<script type="application/ld+json">{"@type":"WebPage","mainEntity":
+          {"@type":"Recipe","ingredients":["1 cup flour"],"recipeInstructions":"Mix.\nBake."}}</script>'''
+        from app.services.recipe_extract import parse_recipe_html
+        r = parse_recipe_html(html)
+        assert r['ingredients'][0]['item'] == 'flour' and r['directions'] == ['Mix.', 'Bake.']
+
+    def test_dead_page_falls_back_to_archive_copy(self, monkeypatch):
+        import app.services.recipe_extract as ex
+        page = '<script type="application/ld+json">{"@type":"Recipe","recipeIngredient":["1 egg"],"recipeInstructions":["Boil."]}</script>'
+
+        class Resp:
+            def __init__(self, status, content=b'', data=None):
+                self.status_code, self.content, self._data = status, content, data
+            def raise_for_status(self):
+                if self.status_code >= 400:
+                    raise ex.requests.HTTPError(response=self)
+            def json(self):
+                return self._data
+
+        def fake_get(url, **kw):
+            if url == ex._WAYBACK_LOOKUP:
+                return Resp(200, data={'archived_snapshots': {'closest': {'available': True, 'timestamp': '20160101'}}})
+            if url.startswith('https://web.archive.org/web/20160101id_/'):
+                return Resp(200, page.encode())
+            return Resp(404)
+        monkeypatch.setattr(ex, 'safe_get', fake_get)
+        r = ex.fetch_recipe('http://www.aducksoven.com/2015/01/gone')
+        assert r['from_archive'] and r['directions'] == ['Boil.']
+
+    def test_unresolvable_site_counts_as_dead(self):
+        from app.services.recipe_extract import classify_fetch_error
+        from app.services.url_guard import UnsafeURLError
+        assert classify_fetch_error(UnsafeURLError('Could not resolve www.honeygheeandme.com.'))[0] == 'dead'
