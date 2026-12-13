@@ -33,7 +33,8 @@
         </div>
         <div class="form-field">
           <label for="type">Type / Category</label>
-          <input type="text" id="type" name="type" value="{{ recipe.type if recipe else '' }}" placeholder="e.g. Pasta, Desserts">
+          <input type="text" id="type" name="type" value="{{ recipe.type if recipe else '' }}" placeholder="e.g. Pasta, Desserts" list="recipe-types" autocomplete="off">
+          <datalist id="recipe-types">{% for t in types %}<option value="{{ t }}">{% endfor %}</datalist>
         </div>
         <div class="form-field">
           <label for="source">Source</label>

@@ -74,6 +74,26 @@ def search(username: str):
     return render_template('recipe_search.html', username=username, area='recipe', q=q, results=results)
 
 
+@recipe_bp.route('/suggest')
+@login_required
+@permission_required_read(PERM_RECIPE)
+def suggest(username: str):
+    """Autocomplete for the search box: title matches first, then ingredient/notes matches."""
+    q = request.args.get('q', '').strip()
+    if len(q) < 2:
+        return jsonify([])
+    results = RecipeModel.search_recipes(session['user_id'], q)
+    results.sort(key=lambda r: (q.lower() not in (r['title'] or '').lower(), _sort_key(r['title'])))
+    return jsonify([
+        {
+            'title': r['title'],
+            'type': r['type'] or '',
+            'url': url_for('recipe.detail', username=username, recipe_id=r['recipeID']),
+        }
+        for r in results[:8]
+    ])
+
+
 @recipe_bp.route('/detail/<recipe_id>')
 @login_required
 @permission_required_read(PERM_RECIPE)
@@ -91,7 +111,8 @@ def detail(username: str, recipe_id: str):
 @login_required
 @permission_required_read(PERM_RECIPE)
 def add(username: str):
-    return render_template('recipe_form.html', username=username, area='recipe', recipe=None, images=[])
+    return render_template('recipe_form.html', username=username, area='recipe', recipe=None, images=[],
+                           types=RecipeModel.get_types(session['user_id']))
 
 
 @recipe_bp.route('/edit/<recipe_id>')
@@ -102,7 +123,8 @@ def edit(username: str, recipe_id: str):
     if not recipe:
         abort(404)
     images = RecipeModel.get_images(recipe_id, session['user_id'])
-    return render_template('recipe_form.html', username=username, area='recipe', recipe=recipe, images=images)
+    return render_template('recipe_form.html', username=username, area='recipe', recipe=recipe, images=images,
+                           types=RecipeModel.get_types(session['user_id']))
 
 
 # ---------------------------------------------------------------------------
@@ -480,7 +502,8 @@ def _extract_recipe(url: str) -> dict:
             raw = raw['@graph']
         candidates = raw if isinstance(raw, list) else [raw]
         for node in candidates:
-            if isinstance(node, dict) and node.get('@type') == 'Recipe':
+            types = node.get('@type') if isinstance(node, dict) else None
+            if types == 'Recipe' or (isinstance(types, list) and 'Recipe' in types):
                 return _parse_jsonld(node)
 
     # Fallback: Open Graph title + image only
@@ -523,6 +546,10 @@ def _parse_jsonld(data: dict) -> dict:
             for step in raw_instr:
                 if isinstance(step, str):
                     directions.append(step.strip())
+                elif isinstance(step, dict) and step.get('itemListElement'):
+                    # HowToSection: a named group of HowToSteps
+                    directions.extend((sub.get('text') or '').strip() if isinstance(sub, dict) else str(sub).strip()
+                                      for sub in step['itemListElement'])
                 elif isinstance(step, dict):
                     directions.append((step.get('text') or '').strip())
         result['directions'] = [d for d in directions if d]

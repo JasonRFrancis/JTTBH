@@ -381,6 +381,7 @@
 
 /* Search bar */
 .recipe-search-form {
+  position: relative;
   display: flex;
   gap: 0.5rem;
   margin-bottom: 1.5rem;
@@ -402,6 +403,34 @@
   white-space: nowrap;
 }
 .btn-search:hover { background: #e5e7eb; }
+
+/* Search autocomplete */
+.recipe-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  max-height: 20rem;
+  overflow-y: auto;
+}
+.recipe-suggestions li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.recipe-suggestions li:hover,
+.recipe-suggestions li[aria-selected="true"] { background: #f3f4f6; }
+.recipe-suggestion-type { color: #888; font-size: 0.8rem; white-space: nowrap; }
 
 /* Flag toggle buttons (★ and Try) */
 .recipe-flag {

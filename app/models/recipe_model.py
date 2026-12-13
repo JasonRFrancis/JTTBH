@@ -45,6 +45,16 @@ class RecipeModel:
         )
 
     @staticmethod
+    def get_types(user_id: str) -> list[str]:
+        """Distinct categories in use on current recipes, for the form's suggestion list."""
+        rows = db_manager.execute_query(
+            "SELECT DISTINCT TRIM(c.type) AS type FROM (" + _CURRENT_RECIPE_SQL + ") c"
+            " WHERE c.type IS NOT NULL AND TRIM(c.type) <> '' ORDER BY type",
+            (user_id,),
+        )
+        return [r['type'] for r in rows]
+
+    @staticmethod
     def get_recipe(recipe_id: str, user_id: str) -> dict | None:
         recipe = db_manager.execute_one(
             _CURRENT_RECIPE_SQL + " AND r.recipeID = %s",
