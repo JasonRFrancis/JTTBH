@@ -1,17 +1,53 @@
 /* Meal tracker — mobile first */
-.meal-day-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.meal-day-nav h1 { font-size: 1.2rem; margin: 0; text-align: center; }
-.meal-totals { border-bottom: 2px solid var(--accent-meal); padding-bottom: .5rem; }
 
-.meal { border: 1px solid var(--color-border); padding: .75rem; margin: 1rem 0; }
-.meal-header h2 { font-size: 1.1rem; margin: 0; }
-.meal-items { list-style: none; padding: 0; }
-.meal-items li { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .25rem 0; border-bottom: 1px dotted var(--color-border); }
+/* Page header: date stepper sits between the title and the subnav (as Fitness) */
+article.meal-day > header.page-header {
+  nav.date {
+    gap: 0.25rem;
+    font-size: 0.9rem;
+    flex-wrap: nowrap;
+    time { width: auto; white-space: nowrap; }
+  }
+  nav a[aria-current="page"] { font-weight: 600; }
+}
+@media (max-width: 600px) {
+  article.meal-day > header.page-header {
+    flex-wrap: wrap;
+    h2 { width: auto; }
+    nav:not(.date) { order: -1; width: 100%; }
+  }
+}
+.meal-totals { margin: -1rem 0 1rem; }
+
+/* One block per meal, hairline separated. (Not ".meal": that is also the
+   body class on every Meals page, so a border here framed the whole page
+   and pushed the site title down onto the nav.) */
+.meal-entry { border-bottom: 1px solid var(--oc-gray-4); padding: .75rem 0; }
+.meal-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; }
+.meal-header h3 { font-size: 1.5rem; margin: 0; }
+.meal-header time { font-family: var(--font-family); font-size: .9rem; color: var(--oc-gray-7); margin-left: .25rem; }
+.meal-items { list-style: none; padding: 0; margin: .25rem 0; }
+.meal-items li { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .25rem 0; border-top: 1px solid var(--oc-gray-2); }
 .meal-items small, .food-result small { display: block; opacity: .75; }
+.meal-items small { line-height: 1.3; }
 .meal-add form, .meal-form, .food-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; margin: .5rem 0; }
+.meal-add label, .meal-form label { display: flex; flex-direction: column; font-size: .8rem; color: var(--oc-gray-7); }
 .meal-add-recipe label:first-child { flex: 1 1 100%; min-width: 0; }
+.meal-add-food label { flex: 1 1 12rem; min-width: 0; }
+.meal-add-food input { width: 100%; }
 .meal-add select { width: 100%; }
 .meal-add input[type=number] { width: 5rem; }
+.meal-add details summary { cursor: pointer; font-size: .9rem; }
+@media (min-width: 48rem) {
+  .meal-add { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 2rem; }
+  .meal-add-recipe, .meal-add-food { flex: 1 1 20rem; }
+  .meal-add-recipe label:first-child { flex: 1 1 10rem; }
+  .meal-add details { flex: 1 1 100%; }
+}
+
+.meal-empty { color: var(--oc-gray-7); }
+.meal-new { margin-top: 1.5rem; }
+.meal-new h3 { font-size: 1.5rem; }
 
 .food-results { list-style: none; padding: 0; }
 .food-result { padding: .5rem 0; border-bottom: 1px solid var(--color-border); }
