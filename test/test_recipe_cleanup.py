@@ -101,7 +101,7 @@ class TestPlanMerge:
         ]
         changes, after = self.plan_merge(recipes, {'Chicken': 'Mains', 'cookies': 'Desserts'})
         assert changes == [('1', 'chicken', 'Mains'), ('3', 'Cookies', 'Desserts')]
-        assert after == {'Mains': 2, 'Desserts': 1, 'Uncategorized': 1}
+        assert after == {'Mains': 2, 'Desserts': 1, 'Other': 1}
 
     def test_accented_spellings_match(self):
         # The live data has 'Entree', 'Entrée' and 'entreé'; MySQL groups them as one,
@@ -113,4 +113,4 @@ class TestPlanMerge:
     def test_empty_target_uncategorises(self):
         changes, after = self.plan_merge([{'recipeID': '1', 'type': 'Misc'}], {'Misc': ''})
         assert changes == [('1', 'Misc', '')]
-        assert after == {'Uncategorized': 1}
+        assert after == {'Other': 1}

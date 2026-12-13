@@ -46,10 +46,10 @@ def index(username: str):
     recipes = RecipeModel.get_recipes(session['user_id'])
     groups: dict[str, list] = {}
     for r in recipes:
-        key = (r['type'] or 'Uncategorized').strip()
+        key = (r['type'] or '').strip() or 'Other'
         groups.setdefault(key, []).append(r)
     sorted_groups = []
-    for type_name in sorted(groups.keys(), key=lambda x: (x == 'Uncategorized', x.lower())):
+    for type_name in sorted(groups.keys(), key=lambda x: (x == 'Other', x.lower())):
         group = groups[type_name]
         favorites = sorted([r for r in group if r.get('favorite')], key=lambda r: _sort_key(r['title']))
         rest = sorted([r for r in group if not r.get('favorite')], key=lambda r: _sort_key(r['title']))

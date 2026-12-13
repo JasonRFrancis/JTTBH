@@ -7,7 +7,7 @@ List recipe categories, or merge them down using a mapping file.
 
 categories.json maps each old category to the one it should become; names are
 matched ignoring case, accents and surrounding spaces. Categories not in the file are
-left as they are. Use "" to leave a recipe uncategorised.
+left as they are. Use "" to leave a recipe without a category (shown as "Other").
 
     {"Chicken": "Mains", "Beef": "Mains", "Cookies": "Desserts", "Cake": "Desserts"}
 
@@ -41,7 +41,7 @@ def plan_merge(recipes: list[dict], mapping: dict[str, str]) -> tuple[list[tuple
         new = lookup.get(_key(old), old)
         if new != (r.get('type') or ''):
             changes.append((r['recipeID'], old, new))
-        after[new or 'Uncategorized'] += 1
+        after[new or 'Other'] += 1
     return changes, after
 
 
@@ -75,7 +75,7 @@ def main():
         recipes = RecipeModel.get_all_recipes(user_id)
 
         if args.list:
-            counts = Counter((r.get('type') or '').strip() or 'Uncategorized' for r in recipes)
+            counts = Counter((r.get('type') or '').strip() or 'Other' for r in recipes)
             print(f'{len(counts)} categories across {len(recipes)} recipes:\n')
             for name, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0].lower())):
                 print(f'  {n:5}  {name}')
@@ -86,7 +86,7 @@ def main():
         changes, after = plan_merge(recipes, mapping)
 
         print(f'{len(changes)} of {len(recipes)} recipes change category.\n')
-        moves = Counter((old or 'Uncategorized', new or 'Uncategorized') for _, old, new in changes)
+        moves = Counter((old or 'Other', new or 'Other') for _, old, new in changes)
         for (old, new), n in sorted(moves.items()):
             print(f'  {n:5}  {old}  ->  {new}')
         print(f'\nCategories afterwards ({len(after)}):')
