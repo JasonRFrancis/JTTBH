@@ -141,3 +141,21 @@ body.trip-shared {
   button { background-color: var(--trip-accent); border-color: transparent; padding: .45rem 1.1rem .4rem; }
   button:hover { background-color: var(--trip-accent-ink); }
 }
+
+/* ------------------------------------------------------------
+   Owner trip list (trip_index): one trip per row, a readable-width form
+   ------------------------------------------------------------ */
+.trip-index { max-width: 42rem; }
+.trip-rows { list-style: none; margin: 0 0 2.5rem; padding: 0; }
+.trip-rows li {
+  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .75rem;
+  padding: .45rem 0; border-bottom: 1px solid var(--trip-line);
+}
+.trip-rows li:first-child { border-top: 1px solid var(--trip-line); }
+.trip-rows a { font-weight: 600; }
+.trip-row-meta { color: var(--trip-muted); font-size: .9em; }
+.trip-new h3 { margin: 0 0 .75rem; }
+.trip-new label { font-size: .9rem; font-weight: 600; }
+.trip-new input, .trip-new textarea { font-weight: 400; margin-top: .2rem; }
+.trip-dates { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.trip-new button { margin-top: .5rem; }

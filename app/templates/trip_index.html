@@ -10,14 +10,18 @@
 
 {% block content %}
 <article class="trip">
-  <header><h1>Trips</h1></header>
+  <header class="page-header">
+    <h2>Trips</h2>
+  </header>
 
-  <section>
+  <section class="trip-index" aria-label="Your trips">
     {% if trips %}
-    <ul>
+    <ul class="trip-rows">
       {% for t in trips %}
-      <li><a href="{{ url_for('trip.edit', username=username, trip_id=t.tripID) }}">{{ t.title }}</a>
-        — {{ t.start|format_day }} to {{ t.end|format_day }}, {{ t.location_name }}</li>
+      <li>
+        <a href="{{ url_for('trip.edit', username=username, trip_id=t.tripID) }}">{{ t.title }}</a>
+        <span class="trip-row-meta">{{ t.start|format_day }} to {{ t.end|format_day }} · {{ t.location_name }}</span>
+      </li>
       {% endfor %}
     </ul>
     {% else %}
@@ -25,15 +29,17 @@
     {% endif %}
   </section>
 
-  <section>
-    <h2>New trip</h2>
+  <section class="trip-index trip-new">
+    <h3>New trip</h3>
     <form method="post" action="{{ url_for('trip.create', username=username) }}" class="trip-form">
       <label>Title <input name="title" required maxlength="255"></label>
-      <label>Description <textarea name="description" rows="4"></textarea></label>
-      <label>Start <input type="date" name="start" required></label>
-      <label>End <input type="date" name="end" required></label>
+      <div class="trip-dates">
+        <label>Start <input type="date" name="start" required></label>
+        <label>End <input type="date" name="end" required></label>
+      </div>
       <label>Location <input name="location" required placeholder="City, or City, Country"></label>
-      <label>Participants (one name per line) <textarea name="participants" rows="5"></textarea></label>
+      <label>Description <textarea name="description" rows="3"></textarea></label>
+      <label>Participants (one name per line) <textarea name="participants" rows="3"></textarea></label>
       <button type="submit">Create trip</button>
     </form>
   </section>
