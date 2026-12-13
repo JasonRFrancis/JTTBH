@@ -187,7 +187,7 @@ class TestExtractAndSave:
         monkeypatch.setattr(ex, 'fetch_recipe', lambda url, timeout=15: {'directions': ['a', 'b']})
         status, message = ex.extract_and_save('r1', 'u1')
         assert status == 'partial' and calls['saved']['directions'] == ['a', 'b']
-        assert calls['failure'][0] == 'partial' and 'no ingredients' in message
+        assert calls['failure'][0] == 'partial' and message == 'Saved the steps, but the page had no ingredients.'
         assert not calls['cleared']
 
 

@@ -87,8 +87,8 @@ def extract_and_save(recipe_id: str, user_id: str, timeout: int = 15) -> tuple[s
     found = (f"{len(data['ingredients'])} ingredients, {len(data['directions'])} steps"
              + (' from an archived copy' if extracted.get('from_archive') else ''))
     if not data['ingredients'] or not data['directions']:
-        missing = 'ingredients' if not data['ingredients'] else 'steps'
-        message = f'Saved {found}, but no {missing} were found.'
+        have, missing = ('steps', 'ingredients') if not data['ingredients'] else ('ingredients', 'steps')
+        message = f'Saved the {have}, but the page had no {missing}.'
         RecipeModel.record_extract_failure(recipe_id, user_id, 'partial', message)
         return 'partial', message
     RecipeModel.clear_extract_failure(recipe_id, user_id)
