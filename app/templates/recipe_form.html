@@ -28,8 +28,8 @@
       <h2>Details</h2>
       <div class="form-grid">
         <div class="form-field form-field--wide">
-          <label for="title">Title <span aria-hidden="true">*</span></label>
-          <input type="text" id="title" name="title" required value="{{ recipe.title if recipe else '' }}">
+          <label for="title">Title{% if recipe %} <span aria-hidden="true">*</span>{% endif %}</label>
+          <input type="text" id="title" name="title"{% if recipe %} required{% endif %} value="{{ recipe.title if recipe else '' }}"{% if not recipe %} placeholder="Leave blank to use the page's title"{% endif %}>
         </div>
         <div class="form-field">
           <label for="type">Type / Category</label>

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Extract {{ recipe.title }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/recipe.css') }}?v={{ asset_v }}">{% endblock %}
+{% block content %}
+<article class="recipe-detail">
+  <header class="recipe-detail-header">
+    <nav class="breadcrumb"><a href="{{ url_for('recipe.review', username=username) }}">← Recipes to extract</a></nav>
+    <h1>{{ changes.title or recipe.title }}</h1>
+    <p class="recipe-source">Source: <a href="{{ recipe.source }}" target="_blank" rel="noopener">{{ recipe.source }}</a></p>
+  </header>
+
+  {% if error %}
+  <p class="message message--warning">{{ error }}</p>
+  <p><a href="{{ url_for('recipe.edit', username=username, recipe_id=recipe.recipeID) }}">Add it by hand</a> or go <a href="{{ url_for('recipe.review', username=username) }}">back to the list</a>.</p>
+  {% else %}
+  <p class="recipe-review-help">This is what will be added. Fields the recipe already has are kept.</p>
+  <div class="recipe-detail-meta">
+    {% if changes.servings %}<span>{{ changes.servings }}</span>{% endif %}
+    {% if changes.prep_time %}<span>Prep: {{ changes.prep_time }}</span>{% endif %}
+    {% if changes.cook_time %}<span>Cook: {{ changes.cook_time }}</span>{% endif %}
+  </div>
+  {% if changes.ingredients %}
+  <section class="recipe-section">
+    <h2>Ingredients</h2>
+    <ul class="ingredient-list">
+      {% for ing in changes.ingredients %}
+      {% if ing.subtitle %}<li class="ingredient-subtitle">{{ ing.subtitle }}</li>
+      {% else %}
+      <li>
+        {% if ing.amount or ing.unit %}<span class="ingredient-quantity">{{ ing.amount|format_amount }}{% if ing.unit %} {{ ing.unit }}{% endif %}</span>{% endif %}
+        <span class="ingredient-item">{{ ing.item }}</span>
+        {% if ing.note %}<span class="ingredient-note">({{ ing.note }})</span>{% endif %}
+      </li>
+      {% endif %}
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if changes.directions %}
+  <section class="recipe-section">
+    <h2>Directions</h2>
+    <ol class="direction-list">
+      {% for step in changes.directions %}<li>{{ step }}</li>{% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+  {% if has_write_perm(32768) %}
+  <form method="post" action="{{ url_for('recipe.extract_one', username=username, recipe_id=recipe.recipeID) }}">
+    <button type="submit" class="btn-primary">Save to recipe</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</article>
+{% endblock %}

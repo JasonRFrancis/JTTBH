@@ -1825,6 +1825,23 @@ CREATE TABLE `recipe_image` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
+-- Table structure for table `recipe_extract_failure`
+-- direct INSERT/DELETE (not insert-only); row removed once extraction succeeds
+--
+
+DROP TABLE IF EXISTS `recipe_extract_failure`;
+CREATE TABLE `recipe_extract_failure` (
+  `id`       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `recipeID` VARCHAR(36)  NOT NULL,
+  `userID`   VARCHAR(36)  NOT NULL,
+  `error`    VARCHAR(500) NOT NULL,
+  `created`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_extract_failure_recipe` (`recipeID`),
+  KEY `idx_extract_failure_user` (`userID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--
 -- Table structure for table `food`
 -- direct INSERT/UPDATE (cache of Open Food Facts + custom foods)
 --

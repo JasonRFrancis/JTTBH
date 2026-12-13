@@ -405,6 +405,13 @@
 }
 .btn-search:hover { background: #e5e7eb; }
 
+/* Link-only recipes: review page and notice */
+.recipe-review { margin-bottom: 2rem; }
+.recipe-review-help { color: #666; font-size: 0.9rem; margin: 0.25rem 0 0.75rem; }
+.recipe-review-batch { margin: 0 0 1rem; }
+.recipe-review .btn-text-link { white-space: nowrap; }
+.recipe-link-only { background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.9rem; }
+
 /* Search autocomplete */
 .recipe-suggestions {
   position: absolute;

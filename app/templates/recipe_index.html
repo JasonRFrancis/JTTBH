@@ -85,6 +85,11 @@
   <div class="pdf-select-toggle">
     <button type="button" id="pdf-select-btn">Select for PDF</button>
   </div>
+  {% if has_write_perm(32768) and link_only_count %}
+  <div class="recipe-archive-link">
+    <a href="{{ url_for('recipe.review', username=username) }}">{{ link_only_count }} saved link{{ 's' if link_only_count != 1 }} to extract</a>
+  </div>
+  {% endif %}
   {% if has_write_perm(32768) %}
   <div class="recipe-archive-link">
     <a href="{{ url_for('recipe.archive_view', username=username) }}">View archived recipes</a>

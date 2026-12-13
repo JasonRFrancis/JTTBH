@@ -1,11 +1,9 @@
 import io
-import json
 import os
-import re
+import time
 import uuid
 
 import requests
-from bs4 import BeautifulSoup
 from flask import (
     Blueprint, abort, current_app, flash, jsonify, redirect,
     render_template, request, send_file, session, url_for,
@@ -14,7 +12,7 @@ from flask import (
 from app.models.meal_model import FoodModel, recipe_nutrition
 from app.models.recipe_model import RecipeModel
 from app.services.off_client import to_grams
-from app.services.url_guard import safe_get
+from app.services.recipe_extract import describe_fetch_error, extract_and_save, fetch_recipe, fill_missing, is_link_only
 from app.services.decorators import (
     PERM_RECIPE,
     login_required,
@@ -26,6 +24,9 @@ recipe_bp = Blueprint('recipe', __name__)
 
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp', 'gif'}
 _STOP_WORDS = frozenset({'a', 'an', 'the'})
+# gunicorn kills a request after 30 s, so a batch stops starting new pages after 18 s
+_BATCH_SIZE = 10
+_BATCH_SECONDS = 18
 
 
 def _sort_key(title: str) -> str:
@@ -54,7 +55,8 @@ def index(username: str):
         favorites = sorted([r for r in group if r.get('favorite')], key=lambda r: _sort_key(r['title']))
         rest = sorted([r for r in group if not r.get('favorite')], key=lambda r: _sort_key(r['title']))
         sorted_groups.append((type_name, favorites, rest))
-    return render_template('recipe_index.html', username=username, area='recipe', groups=sorted_groups)
+    return render_template('recipe_index.html', username=username, area='recipe', groups=sorted_groups,
+                           link_only_count=sum(1 for r in recipes if is_link_only(r)))
 
 
 @recipe_bp.route('/archive')
@@ -104,7 +106,8 @@ def detail(username: str, recipe_id: str):
     images = RecipeModel.get_images(recipe_id, session['user_id'])
     foods = FoodModel.get_many(i.get('foodID') for i in recipe['ingredients_list'])
     n = recipe_nutrition(recipe, foods) if foods else None
-    return render_template('recipe_detail.html', username=username, area='recipe', recipe=recipe, images=images, n=n)
+    return render_template('recipe_detail.html', username=username, area='recipe', recipe=recipe, images=images, n=n,
+                           link_only=is_link_only(recipe))
 
 
 @recipe_bp.route('/add')
@@ -140,7 +143,7 @@ def extract(username: str):
     if not url:
         return jsonify({'status': 'error', 'message': 'No URL provided.'})
     try:
-        result = _extract_recipe(url)
+        result = fetch_recipe(url)
         return jsonify({'status': 'ok', 'data': result})
     except Exception as e:  # noqa: BLE001
         return jsonify({'status': 'error', 'message': str(e)})
@@ -156,11 +159,22 @@ def extract(username: str):
 @permission_required_write(PERM_RECIPE)
 def create(username: str):
     data = _form_to_recipe_data()
+    link = data['source'] if data['source'].startswith(('http://', 'https://')) else ''
+    if not data.get('title') and link:
+        data['title'] = link  # replaced by the page's title when extraction works
     if not data.get('title'):
-        flash('Title is required.', 'error')
+        flash('Add a title or a recipe link.', 'error')
         return redirect(url_for('recipe.add', username=username))
     recipe_id = RecipeModel.create_recipe(session['user_id'], data)
-    flash('Recipe created.', 'success')
+    if link and (not data['ingredients'] or not data['directions']):
+        # Saved with just a link: read the recipe from the page now
+        status, message = extract_and_save(recipe_id, session['user_id'], timeout=10)
+        if status == 'filled':
+            flash(f'Recipe saved and filled in from the link ({message}).', 'success')
+        else:
+            flash(f"Recipe saved, but it couldn't be read from the link: {message}", 'warning')
+    else:
+        flash('Recipe created.', 'success')
     return redirect(url_for('recipe.detail', username=username, recipe_id=recipe_id))
 
 
@@ -299,6 +313,77 @@ def link_post(username: str, recipe_id: str, idx: int):
     else:
         flash(f"Linked {ing['item']} → {food['name']} ({ing['grams']} g).", 'success')
     return redirect(url_for('recipe.nutrition', username=username, recipe_id=recipe_id))
+
+
+@recipe_bp.route('/review')
+@login_required
+@permission_required_read(PERM_RECIPE)
+def review(username: str):
+    """Recipes saved as just a link: waiting to be extracted, and ones whose page couldn't be read."""
+    rows = RecipeModel.get_unextracted(session['user_id'])
+    waiting = [r for r in rows if not r['extract_error']]
+    failed = [r for r in rows if r['extract_error']]
+    return render_template('recipe_review.html', username=username, area='recipe',
+                           waiting=waiting, failed=failed, batch_size=_BATCH_SIZE)
+
+
+@recipe_bp.route('/review/<recipe_id>')
+@login_required
+@permission_required_read(PERM_RECIPE)
+def review_item(username: str, recipe_id: str):
+    """Preview what extraction would add. Reads the page; saves nothing."""
+    recipe = RecipeModel.get_recipe(recipe_id, session['user_id'])
+    if not recipe:
+        abort(404)
+    changes, error = {}, None
+    try:
+        changes = fill_missing(recipe, fetch_recipe(recipe['source'], timeout=10))
+    except Exception as e:  # noqa: BLE001
+        error = describe_fetch_error(e)
+    if not error and not changes.get('ingredients') and not changes.get('directions'):
+        error = 'No recipe found on the page.'
+    return render_template('recipe_review_item.html', username=username, area='recipe',
+                           recipe=recipe, changes=changes, error=error)
+
+
+@recipe_bp.route('/extract/post/<recipe_id>', methods=['POST'])
+@login_required
+@permission_required_read(PERM_RECIPE)
+@permission_required_write(PERM_RECIPE)
+def extract_one(username: str, recipe_id: str):
+    if not RecipeModel.get_recipe(recipe_id, session['user_id']):
+        abort(404)
+    status, message = extract_and_save(recipe_id, session['user_id'], timeout=10)
+    if status == 'filled':
+        flash(f'Filled in from the link ({message}).', 'success')
+        return redirect(url_for('recipe.detail', username=username, recipe_id=recipe_id))
+    flash(f"Couldn't read the recipe from the link: {message}", 'warning')
+    return redirect(url_for('recipe.review', username=username))
+
+
+@recipe_bp.route('/extract/batch/post', methods=['POST'])
+@login_required
+@permission_required_read(PERM_RECIPE)
+@permission_required_write(PERM_RECIPE)
+def extract_batch(username: str):
+    """Extract the next few waiting recipes, stopping early to stay inside the server's request timeout."""
+    waiting = [r for r in RecipeModel.get_unextracted(session['user_id']) if not r['extract_error']]
+    started = time.monotonic()
+    counts = {'filled': 0, 'no_recipe': 0, 'failed': 0}
+    for r in waiting[:_BATCH_SIZE]:
+        if time.monotonic() - started > _BATCH_SECONDS:
+            break
+        status, _ = extract_and_save(r['recipeID'], session['user_id'], timeout=8)
+        counts[status] += 1
+    done = sum(counts.values())
+    if not done:
+        flash('Nothing waiting to extract.', 'message')
+    else:
+        missed = counts['no_recipe'] + counts['failed']
+        flash(f"Filled in {counts['filled']} of {done} recipes."
+              + (f" {missed} couldn't be read and moved to the list below." if missed else ''),
+              'success' if counts['filled'] else 'warning')
+    return redirect(url_for('recipe.review', username=username))
 
 
 @recipe_bp.route('/nutrition/update/post/<recipe_id>', methods=['POST'])
@@ -484,105 +569,3 @@ def _float_or_none(v) -> float | None:
         return float(v) if float(v) > 0 else None
     except (TypeError, ValueError):
         return None
-
-
-def _extract_recipe(url: str) -> dict:
-    headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'}
-    r = safe_get(url, headers=headers, timeout=15)
-    r.raise_for_status()
-    soup = BeautifulSoup(r.content, 'html.parser')
-
-    for script in soup.find_all('script', {'type': 'application/ld+json'}):
-        try:
-            raw = json.loads(script.string or '')
-        except (json.JSONDecodeError, AttributeError):
-            continue
-        # Unwrap @graph arrays
-        if isinstance(raw, dict) and '@graph' in raw:
-            raw = raw['@graph']
-        candidates = raw if isinstance(raw, list) else [raw]
-        for node in candidates:
-            types = node.get('@type') if isinstance(node, dict) else None
-            if types == 'Recipe' or (isinstance(types, list) and 'Recipe' in types):
-                return _parse_jsonld(node)
-
-    # Fallback: Open Graph title + image only
-    result = {}
-    og = soup.find('meta', {'property': 'og:title'})
-    if og:
-        result['title'] = og.get('content', '').strip()
-    og_img = soup.find('meta', {'property': 'og:image'})
-    if og_img:
-        result['images'] = [og_img.get('content', '').strip()]
-    return result
-
-
-def _parse_jsonld(data: dict) -> dict:
-    result = {'title': (data.get('name') or '').strip()}
-
-    yield_val = data.get('recipeYield')
-    if yield_val:
-        if isinstance(yield_val, list):
-            yield_val = yield_val[0] if yield_val else ''
-        result['servings'] = str(yield_val).strip()
-
-    if data.get('prepTime'):
-        result['prep_time'] = _iso_duration(data['prepTime'])
-    if data.get('cookTime'):
-        result['cook_time'] = _iso_duration(data['cookTime'])
-
-    raw_ing = data.get('recipeIngredient')
-    if raw_ing:
-        from app.services.recipe_utils import parse_ingredient_text  # noqa: PLC0415
-        parsed = [parse_ingredient_text(str(i)) for i in raw_ing if str(i).strip()]
-        result['ingredients'] = [p for p in parsed if p]
-
-    raw_instr = data.get('recipeInstructions')
-    if raw_instr:
-        directions = []
-        if isinstance(raw_instr, str):
-            directions = [raw_instr.strip()]
-        elif isinstance(raw_instr, list):
-            for step in raw_instr:
-                if isinstance(step, str):
-                    directions.append(step.strip())
-                elif isinstance(step, dict) and step.get('itemListElement'):
-                    # HowToSection: a named group of HowToSteps
-                    directions.extend((sub.get('text') or '').strip() if isinstance(sub, dict) else str(sub).strip()
-                                      for sub in step['itemListElement'])
-                elif isinstance(step, dict):
-                    directions.append((step.get('text') or '').strip())
-        result['directions'] = [d for d in directions if d]
-
-    raw_img = data.get('image')
-    if raw_img:
-        if isinstance(raw_img, str):
-            imgs = [raw_img]
-        elif isinstance(raw_img, list):
-            imgs = [i if isinstance(i, str) else (i.get('url') or '') for i in raw_img]
-        elif isinstance(raw_img, dict):
-            imgs = [raw_img.get('url') or '']
-        else:
-            imgs = []
-        result['images'] = [i.strip() for i in imgs if i and i.strip()]
-
-    cat = data.get('recipeCategory')
-    if cat:
-        if isinstance(cat, list):
-            cat = cat[0] if cat else ''
-        result['type'] = str(cat).strip()
-
-    return result
-
-
-def _iso_duration(s: str) -> str:
-    m = re.match(r'PT(?:(\d+)H)?(?:(\d+)M)?', str(s))
-    if not m:
-        return str(s)
-    h, mins = m.group(1), m.group(2)
-    parts = []
-    if h:
-        parts.append(f'{h}h')
-    if mins:
-        parts.append(f'{mins}m')
-    return ' '.join(parts) or str(s)
