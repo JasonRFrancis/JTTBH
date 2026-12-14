@@ -74,9 +74,15 @@ def extract_and_save(recipe_id: str, user_id: str, timeout: int = 15) -> tuple[s
             message += ' No archived copy either.'
         RecipeModel.record_extract_failure(recipe_id, user_id, reason, message)
         return reason, message
+    return save_extracted(recipe, user_id, extracted)
+
+
+def save_extracted(recipe: dict, user_id: str, extracted: dict, source_label: str = 'page') -> tuple[str, str]:
+    """Save the fields `recipe` is missing from `extracted`; record why if it's still incomplete."""
+    recipe_id = recipe['recipeID']
     changes = fill_missing(recipe, extracted)
     if not changes.get('ingredients') and not changes.get('directions'):
-        message = 'No recipe found on the page.'
+        message = f'No recipe found on the {source_label}.'
         RecipeModel.record_extract_failure(recipe_id, user_id, 'not_recipe', message)
         return 'not_recipe', message
     data = dict(recipe, ingredients=recipe['ingredients_list'], directions=recipe['directions_list'])
@@ -88,7 +94,7 @@ def extract_and_save(recipe_id: str, user_id: str, timeout: int = 15) -> tuple[s
              + (' from an archived copy' if extracted.get('from_archive') else ''))
     if not data['ingredients'] or not data['directions']:
         have, missing = ('steps', 'ingredients') if not data['ingredients'] else ('ingredients', 'steps')
-        message = f'Saved the {have}, but the page had no {missing}.'
+        message = f'Saved the {have}, but the {source_label} had no {missing}.'
         RecipeModel.record_extract_failure(recipe_id, user_id, 'partial', message)
         return 'partial', message
     RecipeModel.clear_extract_failure(recipe_id, user_id)
@@ -207,6 +213,13 @@ def parse_recipe_html(content) -> dict:
         if lines:
             result['directions'] = lines
 
+    # Last resort for plain blog posts: 'Ingredients' and 'Directions' written as text
+    if not result.get('ingredients') or not result.get('directions'):
+        from_text = parse_recipe_text(_main_text(soup))
+        for key in ('ingredients', 'directions'):
+            if not result.get(key) and from_text.get(key):
+                result[key] = from_text[key]
+
     if not result.get('title'):
         og = soup.find('meta', {'property': 'og:title'})
         if og and og.get('content'):
@@ -216,6 +229,75 @@ def parse_recipe_html(content) -> dict:
         if og_img and og_img.get('content'):
             result['images'] = [og_img['content'].strip()]
     return result
+
+
+_INGREDIENTS_HEADING = re.compile(r'^(?:the\s+)?ingredients?\s*:?$', re.I)
+_STEPS_HEADING = re.compile(r'^(?:the\s+)?(?:directions?|instructions?|method|preparation|steps)\s*:?$', re.I)
+# Where a blog post's recipe ends and its footer, notes or comments begin
+_STOP_LINE = re.compile(r'^(?:posted by|notes?:?$|nutrition|comments?\b|share this|labels?:|tags?:|print\b|\d+ comments?)', re.I)
+_BULLET = re.compile(r'^(?:[-•*·–]+|\d+[.)]|step\s+\d+[:.]?)\s*', re.I)
+
+
+def parse_recipe_text(text: str, lenient: bool = False) -> dict:
+    """
+    Ingredients and steps from plain recipe text, one item per line.
+
+    Strict (pages): needs an 'Ingredients' line and a 'Directions' /
+    'Instructions' / 'Method' line after it, so articles that merely mention
+    food aren't mistaken for recipes. Lenient (text a person pasted): without
+    headings, the opening lines that start with an amount are ingredients and
+    the rest are steps.
+    """
+    lines = [' '.join(line.split()) for line in (text or '').splitlines()]
+    lines = [line for line in lines if line]
+    ing_at = next((i for i, line in enumerate(lines) if _INGREDIENTS_HEADING.match(line)), None)
+    dir_at = next((i for i, line in enumerate(lines)
+                   if _STEPS_HEADING.match(line) and (ing_at is None or i > ing_at)), None)
+    if ing_at is not None and dir_at is not None:
+        ingredients, steps = lines[ing_at + 1:dir_at], lines[dir_at + 1:]
+    elif lenient:
+        start = ing_at + 1 if ing_at is not None else 0
+        body = lines[start:dir_at] if dir_at is not None else lines[start:]
+        n = 0
+        while n < len(body) and _looks_like_ingredient(_BULLET.sub('', body[n])):
+            n += 1
+        ingredients = body[:n]
+        steps = lines[dir_at + 1:] if dir_at is not None else body[n:]
+    else:
+        return {}
+    for i, line in enumerate(steps):
+        if _STOP_LINE.match(line):
+            steps = steps[:i]
+            break
+    ingredients = [_BULLET.sub('', line) for line in ingredients]
+    steps = [_BULLET.sub('', line) for line in steps]
+    ingredients = [line for line in ingredients if line]
+    steps = [line for line in steps if line]
+    if not lenient and (len(ingredients) < 2 or not steps or len(ingredients) > 60 or len(steps) > 40):
+        return {}
+    parsed = [parse_ingredient_text(line) for line in ingredients]
+    if lenient and ing_at is None and sum(1 for p in parsed if p.get('amount')) * 2 < len(parsed):
+        parsed = []  # mostly no amounts: a pasted title or intro, not an ingredient list
+    return {k: v for k, v in (('ingredients', parsed), ('directions', steps)) if v}
+
+
+def _looks_like_ingredient(line: str) -> bool:
+    """'2 cups rice' or 'Juice of 1 lime', not 'Add the rice and stir.'"""
+    return bool(parse_ingredient_text(line).get('amount')) or (len(line) <= 50 and not line.endswith('.'))
+
+
+def _main_text(soup) -> str:
+    """The post body's text, one block per line, without scripts, menus or sidebars."""
+    for tag in soup(['script', 'style', 'nav', 'header', 'footer', 'aside', 'form', 'noscript']):
+        tag.decompose()
+    body = soup.select_one('.post-body, .entry-content, .post-content, article, main') or soup.body or soup
+    # Break lines only where the page does (<br>, paragraphs, list items), so a line
+    # like '1 cup <a>white rice</a>' stays one line instead of splitting at the link
+    for br in body.find_all('br'):
+        br.replace_with('\n')
+    for block in body.find_all(['p', 'div', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'blockquote']):
+        block.append('\n')
+    return body.get_text()
 
 
 def _find_recipe_node(raw):

@@ -66,9 +66,13 @@ def main():
                 # Read the page but write nothing, not even the failure record
                 try:
                     extracted = fetch_recipe(url)
-                    changes = fill_missing(RecipeModel.get_recipe(recipe_id, user_id), extracted)
-                    n_ing, n_dir = len(changes.get('ingredients', [])), len(changes.get('directions', []))
-                    status = 'not_recipe' if not (n_ing or n_dir) else 'partial' if not (n_ing and n_dir) else 'filled'
+                    recipe = RecipeModel.get_recipe(recipe_id, user_id)
+                    changes = fill_missing(recipe, extracted)
+                    # Count what the recipe would end up with: some already have ingredients and only lack steps
+                    n_ing = len(changes.get('ingredients') or recipe['ingredients_list'])
+                    n_dir = len(changes.get('directions') or recipe['directions_list'])
+                    found_new = changes.get('ingredients') or changes.get('directions')
+                    status = 'not_recipe' if not found_new else 'partial' if not (n_ing and n_dir) else 'filled'
                     message = (f'{n_ing} ingredients, {n_dir} steps'
                                + (' from an archived copy' if extracted.get('from_archive') else '')
                                if status != 'not_recipe' else 'No recipe found on the page.')
