@@ -9,6 +9,13 @@
   </div>
 </header>
 
+{% if has_write_perm(32768) %}
+<section class="recipe-review recipe-bookmarklet" aria-labelledby="recipe-bookmarklet-heading">
+  <h2 class="recipe-group-title" id="recipe-bookmarklet-heading">Save Recipe bookmarklet</h2>
+  <p class="recipe-review-help">Drag this to your bookmarks bar: <a class="bookmarklet-link" href="{{ bookmarklet }}">🍳 Save Recipe</a>. On any recipe page, click it to read the recipe from your own browser and save it. It works on sites that block the server, and fills in a link you've already saved instead of adding a duplicate.</p>
+</section>
+{% endif %}
+
 <section class="recipe-review">
   <h2 class="recipe-group-title">Waiting ({{ waiting|length }})</h2>
   {% if waiting %}

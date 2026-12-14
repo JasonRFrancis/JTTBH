@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Save recipe</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 2rem 1.5rem; color: #1a1a1a; }
+    h1 { font-size: 1.1rem; margin: 0 0 0.75rem; }
+    p { color: #555; line-height: 1.4; }
+    a.open { display: inline-block; margin-top: 0.5rem; background: #2563eb; color: #fff; padding: 0.45rem 0.9rem; border-radius: 6px; text-decoration: none; }
+    .warn { color: #92400e; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="clip-title">{{ title or url }}</h1>
+    <p id="clip-status">Reading the recipe…</p>
+    <p><a id="clip-open" class="open" href="{{ url_for('recipe.index', username=username) }}" hidden>Open recipe</a></p>
+    <noscript><p>This window is opened by the Save Recipe bookmarklet and needs JavaScript.</p></noscript>
+  </main>
+  <script>
+    // The opener (the recipe page, via the bookmarklet) sends its HTML once we say we're ready.
+    // If nothing arrives, the server fetches the page itself.
+    (function () {
+      var statusEl = document.getElementById('clip-status');
+      var openEl = document.getElementById('clip-open');
+      var sent = false;
+      function save(html) {
+        if (sent) return;
+        sent = true;
+        fetch('{{ url_for('recipe.clip_post', username=username) }}', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: {{ url|tojson }}, title: {{ title|tojson }}, html: html || '' }),
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            statusEl.textContent = res.status === 'filled' ? 'Saved: ' + res.message + '.' : res.message;
+            if (res.status !== 'filled' && res.status !== 'exists') statusEl.className = 'warn';
+            if (res.url) { openEl.href = res.url; openEl.hidden = false; }
+          })
+          .catch(function () { statusEl.textContent = 'Saving failed. Try again in a moment.'; statusEl.className = 'warn'; });
+      }
+      window.addEventListener('message', function (e) {
+        if (e.source !== window.opener || !e.data || e.data.jttbh !== 'recipe') return;
+        save(e.data.html);
+      });
+      if (window.opener) window.opener.postMessage('jttbh-recipe-ready', '*');
+      setTimeout(function () { save(''); }, window.opener ? 4000 : 0);
+    })();
+  </script>
+</body>
+</html>

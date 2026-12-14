@@ -101,6 +101,36 @@ def save_extracted(recipe: dict, user_id: str, extracted: dict, source_label: st
     return 'filled', found
 
 
+def clip_page(user_id: str, url: str, title: str, html: str | None) -> tuple[str, str, str]:
+    """
+    Save the recipe on a page the person has open (Save Recipe bookmarklet).
+
+    The bookmarklet sends the page's HTML from their own browser, which gets
+    past sites that block the server. A link already saved is filled in rather
+    than duplicated. Without HTML, the server fetches the page itself.
+    Returns (status, message, recipeID).
+    """
+    if html:
+        extracted = parse_recipe_html(html)
+    else:
+        try:
+            extracted = fetch_recipe(url, timeout=7)
+        except Exception:  # noqa: BLE001 — saved as a link and marked to add by hand below
+            extracted = {}
+    recipe = RecipeModel.find_by_source(user_id, url)
+    if recipe and recipe['ingredients_list'] and recipe['directions_list']:
+        return 'exists', 'Already saved with its ingredients and steps.', recipe['recipeID']
+    if recipe is None:
+        recipe_id = RecipeModel.create_recipe(user_id, {
+            'title': (extracted.get('title') or title or url).strip()[:500], 'source': url,
+        })
+        recipe = RecipeModel.get_recipe(recipe_id, user_id)
+    status, message = save_extracted(recipe, user_id, extracted)
+    if status == 'not_recipe':
+        message = 'No recipe found on this page. The link is saved and marked to add by hand.'
+    return status, message, recipe['recipeID']
+
+
 def classify_fetch_error(e: Exception) -> tuple[str, str]:
     """(reason, short message a person can act on) for a failed page fetch."""
     if isinstance(e, requests.HTTPError) and e.response is not None:
@@ -242,9 +272,10 @@ def parse_recipe_text(text: str, lenient: bool = False) -> dict:
     """
     Ingredients and steps from plain recipe text, one item per line.
 
-    Strict (pages): needs an 'Ingredients' line and a 'Directions' /
-    'Instructions' / 'Method' line after it, so articles that merely mention
-    food aren't mistaken for recipes. Lenient (text a person pasted): without
+    Strict (pages): needs a 'Directions' / 'Instructions' / 'Method' line,
+    with either an 'Ingredients' line before it or a block of lines with
+    amounts just above it, so articles that merely mention food aren't
+    mistaken for recipes. Lenient (text a person pasted): without
     headings, the opening lines that start with an amount are ingredients and
     the rest are steps.
     """
@@ -255,6 +286,20 @@ def parse_recipe_text(text: str, lenient: bool = False) -> dict:
                    if _STEPS_HEADING.match(line) and (ing_at is None or i > ing_at)), None)
     if ing_at is not None and dir_at is not None:
         ingredients, steps = lines[ing_at + 1:dir_at], lines[dir_at + 1:]
+    elif dir_at is not None:
+        # No 'Ingredients' line (Bajio Sweet Rice): the ingredients are the block
+        # just above 'Directions', read upwards until a line stops looking like one
+        start = dir_at
+        while start > 0 and _looks_like_ingredient(_BULLET.sub('', lines[start - 1])):
+            start -= 1
+        block = lines[start:dir_at]
+        # Drop a leading recipe title ('BAJIO SWEET RICE') or intro: start at the first amount
+        first = next((i for i, line in enumerate(block)
+                      if parse_ingredient_text(_BULLET.sub('', line)).get('amount')), len(block))
+        ingredients, steps = block[first:], lines[dir_at + 1:]
+        with_amount = sum(1 for line in ingredients if parse_ingredient_text(_BULLET.sub('', line)).get('amount'))
+        if not lenient and (with_amount < 2 or with_amount * 2 < len(ingredients)):
+            return {}
     elif lenient:
         start = ing_at + 1 if ing_at is not None else 0
         body = lines[start:dir_at] if dir_at is not None else lines[start:]
