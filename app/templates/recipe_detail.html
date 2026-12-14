@@ -27,7 +27,14 @@
       {% endif %}
     </p>
     {% endif %}
-    {% if link_only and has_write_perm(32768) %}
+    {% if manual and has_write_perm(32768) %}
+    <p class="recipe-link-only recipe-manual">
+      <strong>Needs adding by hand.</strong> {{ reasons[manual.reason] }}: {{ manual.error }}
+      Open the <a href="{{ recipe.source }}" target="_blank" rel="noopener">page</a> and click the
+      <a href="{{ url_for('recipe.review', username=username) }}#recipe-bookmarklet-heading">Save Recipe bookmarklet</a>, or
+      <a href="{{ url_for('recipe.review_item', username=username, recipe_id=recipe.recipeID) }}">paste the recipe</a>.
+    </p>
+    {% elif link_only and has_write_perm(32768) %}
     <p class="recipe-link-only">This recipe is only a link so far.
       <a href="{{ url_for('recipe.review_item', username=username, recipe_id=recipe.recipeID) }}">Preview the recipe from the page</a>
     </p>

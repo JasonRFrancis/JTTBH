@@ -301,3 +301,57 @@ class TestPlainTextRecipes:
         # A travel post with 'Directions' to a place must not become a recipe
         from app.services.recipe_extract import parse_recipe_text
         assert parse_recipe_text('Best Trails\nGreat views\nDirections\nTake I-5 north.') == {}
+
+
+class TestClipPage:
+    """Save Recipe bookmarklet: the page's HTML comes from Jason's own browser."""
+
+    @pytest.fixture
+    def store(self, monkeypatch):
+        import app.services.recipe_extract as ex
+        recipes = {}
+        m = ex.RecipeModel
+
+        def create(uid, data):
+            rid = f'new{len(recipes)}'
+            recipes[rid] = dict(recipeID=rid, title=data['title'], source=data['source'], type=None, servings=None,
+                                prep_time=None, cook_time=None, notes=None, ingredients_list=[], directions_list=[])
+            return rid
+        monkeypatch.setattr(m, 'create_recipe', staticmethod(create))
+        monkeypatch.setattr(m, 'get_recipe', staticmethod(lambda rid, uid: dict(recipes[rid])))
+        monkeypatch.setattr(m, 'find_by_source', staticmethod(
+            lambda uid, url: next((dict(r) for r in recipes.values() if r['source'] == url), None)))
+        monkeypatch.setattr(m, 'update_recipe', staticmethod(lambda rid, uid, data: recipes[rid].update(
+            ingredients_list=data['ingredients'], directions_list=data['directions'], title=data['title'])))
+        monkeypatch.setattr(m, 'record_extract_failure', staticmethod(lambda *a: None))
+        monkeypatch.setattr(m, 'clear_extract_failure', staticmethod(lambda *a: None))
+        monkeypatch.setattr(m, 'get_images', staticmethod(lambda *a: []))
+        monkeypatch.setattr(m, 'add_image', staticmethod(lambda *a: None))
+        monkeypatch.setattr(ex, 'fetch_recipe', lambda *a, **k: pytest.fail('must not fetch when the browser sent the page'))
+        return ex, recipes
+
+    PAGE = ('<script type="application/ld+json">{"@type":"Recipe","name":"Coconut Cilantro Chicken",'
+            '"recipeIngredient":["2 lb chicken"],"recipeInstructions":["Cook on LOW."]}</script>')
+
+    def test_new_page_creates_a_filled_recipe(self, store):
+        ex, recipes = store
+        status, _, rid = ex.clip_page('u1', 'https://x.com/c', 'Coconut... | Site', self.PAGE)
+        assert status == 'filled' and recipes[rid]['title'] == 'Coconut Cilantro Chicken'
+        assert recipes[rid]['directions_list'] == ['Cook on LOW.']
+
+    def test_saved_link_is_filled_not_duplicated(self, store):
+        # The blocked fitslowcookerqueen recipe already exists as a link: fill that one
+        ex, recipes = store
+        recipes['old'] = dict(recipeID='old', title='Slow Cooker Coconut Cilantro Chicken', source='https://x.com/c',
+                              type='Mains', servings=None, prep_time=None, cook_time=None, notes=None,
+                              ingredients_list=[{'item': 'chicken'}], directions_list=[])
+        status, _, rid = ex.clip_page('u1', 'https://x.com/c', '', self.PAGE)
+        assert rid == 'old' and len(recipes) == 1 and status == 'filled'
+        assert recipes['old']['ingredients_list'] == [{'item': 'chicken'}]  # kept, not replaced
+        assert recipes['old']['title'] == 'Slow Cooker Coconut Cilantro Chicken'
+
+    def test_page_without_recipe_is_saved_as_link_for_later(self, store):
+        ex, recipes = store
+        status, message, rid = ex.clip_page('u1', 'https://x.com/blog', 'A blog post', '<p>Hello</p>')
+        assert status == 'not_recipe' and recipes[rid]['source'] == 'https://x.com/blog'
+        assert 'add by hand' in message

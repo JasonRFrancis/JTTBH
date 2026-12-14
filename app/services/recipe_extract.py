@@ -101,6 +101,36 @@ def save_extracted(recipe: dict, user_id: str, extracted: dict, source_label: st
     return 'filled', found
 
 
+def clip_page(user_id: str, url: str, title: str, html: str | None) -> tuple[str, str, str]:
+    """
+    Save the recipe on a page the person has open (Save Recipe bookmarklet).
+
+    The bookmarklet sends the page's HTML from their own browser, which gets
+    past sites that block the server. A link already saved is filled in rather
+    than duplicated. Without HTML, the server fetches the page itself.
+    Returns (status, message, recipeID).
+    """
+    if html:
+        extracted = parse_recipe_html(html)
+    else:
+        try:
+            extracted = fetch_recipe(url, timeout=7)
+        except Exception:  # noqa: BLE001 — saved as a link and marked to add by hand below
+            extracted = {}
+    recipe = RecipeModel.find_by_source(user_id, url)
+    if recipe and recipe['ingredients_list'] and recipe['directions_list']:
+        return 'exists', 'Already saved with its ingredients and steps.', recipe['recipeID']
+    if recipe is None:
+        recipe_id = RecipeModel.create_recipe(user_id, {
+            'title': (extracted.get('title') or title or url).strip()[:500], 'source': url,
+        })
+        recipe = RecipeModel.get_recipe(recipe_id, user_id)
+    status, message = save_extracted(recipe, user_id, extracted)
+    if status == 'not_recipe':
+        message = 'No recipe found on this page. The link is saved and marked to add by hand.'
+    return status, message, recipe['recipeID']
+
+
 def classify_fetch_error(e: Exception) -> tuple[str, str]:
     """(reason, short message a person can act on) for a failed page fetch."""
     if isinstance(e, requests.HTTPError) and e.response is not None:

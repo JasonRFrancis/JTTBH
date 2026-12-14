@@ -235,6 +235,24 @@ class RecipeModel:
         )
 
     @staticmethod
+    def get_extract_failures(user_id: str) -> dict[str, dict]:
+        """recipeID -> {reason, error} for recipes extraction couldn't fill in."""
+        rows = db_manager.execute_query(
+            "SELECT recipeID, reason, error FROM recipe_extract_failure WHERE userID = %s",
+            (user_id,),
+        )
+        return {r['recipeID']: r for r in rows}
+
+    @staticmethod
+    def find_by_source(user_id: str, source_url: str) -> dict | None:
+        """The current recipe saved from this link, if any (newest first)."""
+        row = db_manager.execute_one(
+            _CURRENT_RECIPE_SQL + " AND r.source = %s ORDER BY r.created DESC LIMIT 1",
+            (user_id, source_url),
+        )
+        return RecipeModel.get_recipe(row['recipeID'], user_id) if row else None
+
+    @staticmethod
     def source_exists(user_id: str, source_url: str) -> bool:
         row = db_manager.execute_one(
             _CURRENT_RECIPE_SQL + " AND r.source = %s",

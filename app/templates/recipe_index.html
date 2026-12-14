@@ -39,6 +39,7 @@
         <button type="button" class="recipe-flag try-flag{% if recipe.want_to_try %} active{% endif %}" data-recipe="{{ recipe.recipeID }}" data-flag="want_to_try" title="{% if recipe.want_to_try %}Remove from want-to-try{% else %}Mark as want to try{% endif %}">Try</button>
         {% endif %}
         <a href="{{ url_for('recipe.detail', username=username, recipe_id=recipe.recipeID) }}" class="recipe-title">{{ recipe.title }}</a>
+        {% if manual[recipe.recipeID] %}<a href="{{ url_for('recipe.review_item', username=username, recipe_id=recipe.recipeID) }}" class="recipe-manual-badge" title="{{ reasons[manual[recipe.recipeID].reason] }}: {{ manual[recipe.recipeID].error }}">Add by hand</a>{% endif %}
         <span class="recipe-meta">
           {% if recipe.servings %}<span>{{ recipe.servings }}</span>{% endif %}
           {% if recipe.prep_time or recipe.cook_time %}<span>{% if recipe.prep_time %}{{ recipe.prep_time }} prep{% endif %}{% if recipe.prep_time and recipe.cook_time %} · {% endif %}{% if recipe.cook_time %}{{ recipe.cook_time }} cook{% endif %}</span>{% endif %}
@@ -61,6 +62,7 @@
         <button type="button" class="recipe-flag try-flag{% if recipe.want_to_try %} active{% endif %}" data-recipe="{{ recipe.recipeID }}" data-flag="want_to_try" title="{% if recipe.want_to_try %}Remove from want-to-try{% else %}Mark as want to try{% endif %}">Try</button>
         {% endif %}
         <a href="{{ url_for('recipe.detail', username=username, recipe_id=recipe.recipeID) }}" class="recipe-title">{{ recipe.title }}</a>
+        {% if manual[recipe.recipeID] %}<a href="{{ url_for('recipe.review_item', username=username, recipe_id=recipe.recipeID) }}" class="recipe-manual-badge" title="{{ reasons[manual[recipe.recipeID].reason] }}: {{ manual[recipe.recipeID].error }}">Add by hand</a>{% endif %}
         <span class="recipe-meta">
           {% if recipe.servings %}<span>{{ recipe.servings }}</span>{% endif %}
           {% if recipe.prep_time or recipe.cook_time %}<span>{% if recipe.prep_time %}{{ recipe.prep_time }} prep{% endif %}{% if recipe.prep_time and recipe.cook_time %} · {% endif %}{% if recipe.cook_time %}{{ recipe.cook_time }} cook{% endif %}</span>{% endif %}

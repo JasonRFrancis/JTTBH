@@ -14,7 +14,7 @@ from app.models.recipe_model import RecipeModel
 from app.services.off_client import to_grams
 from app.services.recipe_extract import (
     REASONS, describe_fetch_error, extract_and_save, fetch_recipe, fill_missing, is_link_only,
-    parse_recipe_text, save_extracted,
+    clip_page, parse_recipe_text, save_extracted,
 )
 from app.services.decorators import (
     PERM_RECIPE,
@@ -34,6 +34,22 @@ _PAGE_TIMEOUT = 7
 _BATCH_PAGE_TIMEOUT = 5
 _BATCH_SIZE = 10
 _BATCH_SECONDS = 12
+
+
+def _recipe_bookmarklet(username: str) -> str:
+    """Save Recipe bookmarklet: opens the clip popup and hands it the page's HTML."""
+    origin = request.host_url.rstrip('/')
+    return (
+        "javascript:(function(){{"
+        "var o='{origin}';"
+        "var w=window.open(o+'/{username}/recipe/clip?url='+encodeURIComponent(location.href)"
+        "+'&title='+encodeURIComponent(document.title),'jttbh_recipe','width=520,height=440');"
+        "var x=document.documentElement.outerHTML.slice(0,3000000);"
+        "window.addEventListener('message',function(e){{"
+        "if(e.source===w&&e.origin===o&&e.data==='jttbh-recipe-ready')"
+        "w.postMessage({{jttbh:'recipe',html:x}},o);}});"
+        "}})();"
+    ).format(origin=origin, username=username)
 
 
 def _sort_key(title: str) -> str:
@@ -63,7 +79,8 @@ def index(username: str):
         rest = sorted([r for r in group if not r.get('favorite')], key=lambda r: _sort_key(r['title']))
         sorted_groups.append((type_name, favorites, rest))
     return render_template('recipe_index.html', username=username, area='recipe', groups=sorted_groups,
-                           link_only_count=sum(1 for r in recipes if is_link_only(r)))
+                           link_only_count=sum(1 for r in recipes if is_link_only(r)),
+                           manual=RecipeModel.get_extract_failures(session['user_id']), reasons=REASONS)
 
 
 @recipe_bp.route('/archive')
@@ -114,7 +131,8 @@ def detail(username: str, recipe_id: str):
     foods = FoodModel.get_many(i.get('foodID') for i in recipe['ingredients_list'])
     n = recipe_nutrition(recipe, foods) if foods else None
     return render_template('recipe_detail.html', username=username, area='recipe', recipe=recipe, images=images, n=n,
-                           link_only=is_link_only(recipe))
+                           link_only=is_link_only(recipe),
+                           manual=RecipeModel.get_extract_failures(session['user_id']).get(recipe_id), reasons=REASONS)
 
 
 @recipe_bp.route('/add')
@@ -333,7 +351,8 @@ def review(username: str):
     waiting = [r for r in rows if not r['extract_reason']]
     by_reason = {reason: [r for r in rows if r['extract_reason'] == reason] for reason in REASONS}
     return render_template('recipe_review.html', username=username, area='recipe',
-                           waiting=waiting, by_reason=by_reason, reasons=REASONS, batch_size=_BATCH_SIZE)
+                           waiting=waiting, by_reason=by_reason, reasons=REASONS, batch_size=_BATCH_SIZE,
+                           bookmarklet=_recipe_bookmarklet(username))
 
 
 @recipe_bp.route('/review/<recipe_id>')
@@ -392,6 +411,41 @@ def extract_paste(username: str, recipe_id: str):
     flash(f'Filled in from the pasted text ({message}).' if status == 'filled' else message,
           'success' if status == 'filled' else 'warning')
     return redirect(url_for('recipe.detail', username=username, recipe_id=recipe_id))
+
+
+@recipe_bp.route('/clip')
+@login_required
+@permission_required_read(PERM_RECIPE)
+def clip(username: str):
+    """Popup the Save Recipe bookmarklet opens; it receives the page's HTML from the opener."""
+    return render_template('recipe_clip.html', username=username,
+                           url=request.args.get('url', ''), title=request.args.get('title', ''))
+
+
+_CLIP_HTML_MAX = 3_000_000  # characters; recipe pages are usually 200 KB to 1 MB
+
+
+@recipe_bp.route('/clip/post', methods=['POST'])
+@login_required
+@permission_required_read(PERM_RECIPE)
+@permission_required_write(PERM_RECIPE)
+def clip_post(username: str):
+    """
+    Save the recipe from the bookmarklet. Called by fetch() from the popup, so
+    it answers JSON (like bookmark content_post). Takes a JSON body so the
+    page's HTML isn't copied into the request log, which records form fields.
+    """
+    data = request.get_json(silent=True) or {}
+    url = (data.get('url') or '').strip()
+    if not url.startswith(('http://', 'https://')):
+        return jsonify({'status': 'error', 'message': 'This only works on a web page.'}), 400
+    html = (data.get('html') or '')[:_CLIP_HTML_MAX] or None
+    status, message, recipe_id = clip_page(session['user_id'], url, data.get('title') or '', html)
+    return jsonify({
+        'status': status,
+        'message': message,
+        'url': url_for('recipe.detail', username=username, recipe_id=recipe_id),
+    })
 
 
 @recipe_bp.route('/extract/batch/post', methods=['POST'])

@@ -411,6 +411,8 @@
 .recipe-review-batch { margin: 0 0 1rem; }
 .recipe-review .recipe-meta a { color: inherit; }
 .recipe-review-pick { display: flex; align-items: center; }
+.recipe-manual-badge { font-size: 0.75rem; white-space: nowrap; color: #92400e; background: #fef3c7; border-radius: 3px; padding: 0.1rem 0.4rem; text-decoration: none; }
+.recipe-manual { border-color: #f59e0b; }
 .recipe-paste textarea { width: 100%; box-sizing: border-box; margin: 0.5rem 0; font: inherit; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .recipe-review-actions { display: flex; gap: 1rem; align-items: center; margin-top: 0.75rem; }
