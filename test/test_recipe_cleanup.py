@@ -285,3 +285,19 @@ class TestPlainTextRecipes:
         from app.services.recipe_extract import parse_recipe_text
         r = parse_recipe_text('Crockpot Coconut Lime Chicken\nInstructions\nAdd everything.\nCook on LOW.', lenient=True)
         assert 'ingredients' not in r and r['directions'] == ['Add everything.', 'Cook on LOW.']
+
+    def test_post_without_an_ingredients_heading(self):
+        # The real Bajio Sweet Rice post: title line, then the ingredients, then 'Directions'
+        from app.services.recipe_extract import parse_recipe_html
+        html = '''<div class="post-body"><img src="r.jpg"><br>Original recipe found <a href="#">here</a><br><br>
+          BAJIO SWEET RICE<br>1/2-1 tablespoon vegetable oil<br>1/2 of a white onion, chopped<br>
+          1/2 bunch fresh cilantro<br>1 1/3 cups white rice<br>3 cups chicken broth<br>1/4-1/2 cup white sugar<br><br>
+          <b>Directions</b><br>Put a little oil in bottom of pan.<br><br>Saute chopped onion until translucent.<br></div>'''
+        r = parse_recipe_html(html)
+        assert len(r['ingredients']) == 6 and r['ingredients'][0]['item'] == 'vegetable oil'
+        assert r['directions'] == ['Put a little oil in bottom of pan.', 'Saute chopped onion until translucent.']
+
+    def test_directions_heading_alone_is_not_enough(self):
+        # A travel post with 'Directions' to a place must not become a recipe
+        from app.services.recipe_extract import parse_recipe_text
+        assert parse_recipe_text('Best Trails\nGreat views\nDirections\nTake I-5 north.') == {}

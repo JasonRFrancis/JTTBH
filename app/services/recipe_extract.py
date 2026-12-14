@@ -242,9 +242,10 @@ def parse_recipe_text(text: str, lenient: bool = False) -> dict:
     """
     Ingredients and steps from plain recipe text, one item per line.
 
-    Strict (pages): needs an 'Ingredients' line and a 'Directions' /
-    'Instructions' / 'Method' line after it, so articles that merely mention
-    food aren't mistaken for recipes. Lenient (text a person pasted): without
+    Strict (pages): needs a 'Directions' / 'Instructions' / 'Method' line,
+    with either an 'Ingredients' line before it or a block of lines with
+    amounts just above it, so articles that merely mention food aren't
+    mistaken for recipes. Lenient (text a person pasted): without
     headings, the opening lines that start with an amount are ingredients and
     the rest are steps.
     """
@@ -255,6 +256,20 @@ def parse_recipe_text(text: str, lenient: bool = False) -> dict:
                    if _STEPS_HEADING.match(line) and (ing_at is None or i > ing_at)), None)
     if ing_at is not None and dir_at is not None:
         ingredients, steps = lines[ing_at + 1:dir_at], lines[dir_at + 1:]
+    elif dir_at is not None:
+        # No 'Ingredients' line (Bajio Sweet Rice): the ingredients are the block
+        # just above 'Directions', read upwards until a line stops looking like one
+        start = dir_at
+        while start > 0 and _looks_like_ingredient(_BULLET.sub('', lines[start - 1])):
+            start -= 1
+        block = lines[start:dir_at]
+        # Drop a leading recipe title ('BAJIO SWEET RICE') or intro: start at the first amount
+        first = next((i for i, line in enumerate(block)
+                      if parse_ingredient_text(_BULLET.sub('', line)).get('amount')), len(block))
+        ingredients, steps = block[first:], lines[dir_at + 1:]
+        with_amount = sum(1 for line in ingredients if parse_ingredient_text(_BULLET.sub('', line)).get('amount'))
+        if not lenient and (with_amount < 2 or with_amount * 2 < len(ingredients)):
+            return {}
     elif lenient:
         start = ing_at + 1 if ing_at is not None else 0
         body = lines[start:dir_at] if dir_at is not None else lines[start:]
